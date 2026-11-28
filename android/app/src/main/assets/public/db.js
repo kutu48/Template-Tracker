@@ -225,6 +225,7 @@
       apiUrl: '',
       spreadsheetId: '',
       syncIntervalMs: 60000,
+      dataSaverMode: 'auto',
       maxSketchBytes: 1024 * 1024,
       tokenDays: 30
     }, global.CNC_CONFIG || {});
@@ -233,6 +234,7 @@
       var merged = Object.assign({}, base, saved);
       if (!saved.apiUrl && base.apiUrl) merged.apiUrl = base.apiUrl;
       if (!saved.spreadsheetId && base.spreadsheetId) merged.spreadsheetId = base.spreadsheetId;
+      if (!merged.dataSaverMode) merged.dataSaverMode = 'auto';
       return merged;
     });
   }
@@ -242,9 +244,12 @@
       var next = Object.assign({}, cur, patch || {});
       next.apiUrl = String(next.apiUrl || '').trim().replace(/\/+$/, '');
       next.spreadsheetId = String(next.spreadsheetId || '').trim();
+      var dsm = String(next.dataSaverMode || 'auto').toLowerCase();
+      next.dataSaverMode = (dsm === 'on' || dsm === 'off') ? dsm : 'auto';
       return setMeta('config', {
         apiUrl: next.apiUrl,
-        spreadsheetId: next.spreadsheetId
+        spreadsheetId: next.spreadsheetId,
+        dataSaverMode: next.dataSaverMode
       }).then(function () { return next; });
     });
   }
@@ -422,6 +427,58 @@
     });
   }
 
+  function getSketchMetaLocal(templateId) {
+    var tid = String(templateId || '').trim();
+    if (!tid) return Promise.resolve(null);
+    return getOne('sketches', tid).then(function (rec) {
+      if (!rec || rec.deleted || !rec.count) return null;
+      return {
+        templateId: tid,
+        count: Number(rec.count || 0),
+        updatedAt: String(rec.updatedAt || ''),
+        synced: !!rec.synced
+      };
+    });
+  }
+
+  function touchSketchUpdatedAt(templateId, updatedAt) {
+    var tid = String(templateId || '').trim();
+    if (!tid || !updatedAt) return Promise.resolve();
+    return getOne('sketches', tid).then(function (rec) {
+      if (!rec) return;
+      rec.updatedAt = String(updatedAt);
+      rec.synced = true;
+      return putOne('sketches', rec);
+    });
+  }
+
+  function buildKnownVersionsMap(maxEntries) {
+    var cap = Math.max(100, Number(maxEntries || 4000));
+    return Promise.all([
+      getAll('storages'),
+      getAll('templates'),
+      getAll('parts'),
+      getAll('movements'),
+      getAll('acrylics'),
+      getAll('acrylicLogs')
+    ]).then(function (res) {
+      var map = {};
+      var count = 0;
+      function add(prefix, key, ver) {
+        if (!key || !ver || count >= cap) return;
+        map[prefix + ':' + key] = String(ver);
+        count++;
+      }
+      (res[0] || []).forEach(function (s) { add('STO', String(s.code || '').toUpperCase(), s.updatedAt || s.createdAt); });
+      (res[1] || []).forEach(function (t) { add('TPL', t.id, t.updatedAt || t.createdAt); });
+      (res[2] || []).forEach(function (p) { add('PRT', p.partId, p.updatedAt || p.createdAt); });
+      (res[4] || []).forEach(function (a) { add('ACR', a.id, a.updatedAt || a.createdAt); });
+      (res[3] || []).forEach(function (m) { add('MOV', m.id, '1'); });
+      (res[5] || []).forEach(function (l) { add('ACRLOG', l.id, '1'); });
+      return { map: map, count: count };
+    });
+  }
+
   function deleteSketchLocal(templateId) {
     var tid = String(templateId || '').trim();
     if (!tid) return Promise.resolve();
@@ -489,7 +546,7 @@
     ]).then(function (res) {
       return {
         format: 'cnc-template-tracker-backup',
-        version: '5.1.0',
+        version: '5.2.0',
         exportedAt: nowIso(),
         lastSyncAt: res[6] || '',
         config: { apiUrl: res[7].apiUrl || '', spreadsheetId: res[7].spreadsheetId || '' },
@@ -514,7 +571,10 @@
     var d = obj.data;
     var isReplace = mode === 'replace';
     var start = isReplace
-      ? Promise.all(['storages', 'templates', 'parts', 'movements', 'sketches', 'outbox', 'acrylics', 'acrylicLogs'].map(clearStore))
+      ? Promise.all([
+          Promise.all(['storages', 'templates', 'parts', 'movements', 'sketches', 'outbox', 'acrylics', 'acrylicLogs'].map(clearStore)),
+          deleteOne('meta', 'lastSyncRev')
+        ])
       : Promise.resolve();
 
     return start.then(function () {
@@ -538,7 +598,16 @@
       });
     }).then(function () {
       var metaUpdates = [];
-      if (obj.lastSyncAt && isReplace) metaUpdates.push(setMeta('lastSyncAt', obj.lastSyncAt));
+      if (obj.lastSyncAt) {
+        if (isReplace) {
+          metaUpdates.push(setMeta('lastSyncAt', obj.lastSyncAt));
+        } else {
+          // Mode merge: simpan lastSyncAt jika perangkat belum pernah sync agar sync berikutnya hanya unduh data terbaru!
+          metaUpdates.push(getMeta('lastSyncAt', '').then(function (curSync) {
+            if (!curSync) return setMeta('lastSyncAt', obj.lastSyncAt);
+          }));
+        }
+      }
       if (obj.config && obj.config.apiUrl) {
         metaUpdates.push(getEffectiveConfig().then(function (cur) {
           if (!cur.apiUrl) return saveConfig(obj.config);
@@ -668,6 +737,9 @@
     mergeServerDelta: mergeServerDelta,
     saveSketchLocal: saveSketchLocal,
     getSketchLocal: getSketchLocal,
+    getSketchMetaLocal: getSketchMetaLocal,
+    touchSketchUpdatedAt: touchSketchUpdatedAt,
+    buildKnownVersionsMap: buildKnownVersionsMap,
     deleteSketchLocal: deleteSketchLocal,
     enqueueOutbox: enqueueOutbox,
     getOutbox: getOutbox,

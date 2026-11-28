@@ -174,11 +174,24 @@ for (const needle of [
   'importBackupObject',
   'pickAutoBackupFolder',
   'saveSketchLocal',
+  'getSketchMetaLocal',
+  'buildKnownVersionsMap',
+  'dataSaverMode',
 ]) {
   if (!dbJs.includes(needle)) throw new Error(`Missing local DB feature in public/db.js: ${needle}`);
 }
 
-for (const needle of ['text/plain;charset=utf-8', 'pushOutbox', 'syncDelta', 'fetchSketch', 'retryAllFailedOutbox']) {
+for (const needle of [
+  'text/plain;charset=utf-8',
+  'pushOutbox',
+  'syncDelta',
+  'clientRev',
+  'knownVersions',
+  'sinceUpdatedAt',
+  'detectNetworkProfile',
+  'fetchSketch',
+  'retryAllFailedOutbox',
+]) {
   if (!syncJs.includes(needle)) throw new Error(`Missing sync feature in public/sync.js: ${needle}`);
 }
 
@@ -189,6 +202,8 @@ for (const needle of [
   'TOKEN_TTL_DAYS = 30',
   'MAX_SKETCH_BYTES = 1024 * 1024',
   'DRIVE_FILE:',
+  'function bumpDataRevision_(',
+  'notModified',
   'function syncDelta_(',
   'function pushOutbox_(',
   'function requireSession_(',
@@ -231,6 +246,7 @@ for (const needle of [
   'OnBackPressedCallback',
   'RequestPermission',
   'cleanupPrintWebView',
+  'fun getNetworkInfoJson(',
   'fun shareQRText(',
   'fun printHtml(',
   'buildPrintAttributes',

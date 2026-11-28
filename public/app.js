@@ -327,6 +327,7 @@ function migrateDB(d){
     if(!t.status) t.status=t.currentStorage?"DISTRIBUTED":"WAITING_DISTRIBUTION";
     if(t.sketch){ t.hasSketch = true; delete t.sketch; }
     t.hasSketch = String(t.hasSketch).toUpperCase()==="TRUE" || t.hasSketch===true;
+    t.sketchUpdatedAt = String(t.sketchUpdatedAt || "");
     t.acrylicSource = String(t.acrylicSource || "").toUpperCase();
     t.acrylicId = String(t.acrylicId || "");
     t.acrylicQty = roundQty(t.acrylicQty || 0);
@@ -408,8 +409,10 @@ function updateSyncIndicator(st){
   if(btn) btn.disabled = !!syncUiState.syncing;
   const homeSum = $("homeSyncSummary");
   if(homeSum){
+    const saverBadge = syncUiState.dataSaverActive ? " · Hemat Data Aktif" : "";
+    const quotaInfo = syncUiState.sessionBytesRx ? ` · Kuota sesi: ${CNCSync.formatBytes(syncUiState.sessionBytesRx)}` : "";
     homeSum.textContent = currentUser
-      ? `${syncUiState.online ? "Online" : "Offline"} · Login: ${currentUser.name || currentUser.username} · Antrean: ${syncUiState.pendingCount}${syncUiState.errorCount ? ` (${syncUiState.errorCount} gagal)` : ""} · Sync: ${lastSyncStr}`
+      ? `${syncUiState.online ? "Online" : "Offline"}${saverBadge} · Antrean: ${syncUiState.pendingCount}${syncUiState.errorCount ? ` (${syncUiState.errorCount} gagal)` : ""} · Sync: ${lastSyncStr}${quotaInfo}`
       : `Ringkasan sebaran template per lokasi / storage`;
   }
   if(syncUiState.authExpired && currentUser){
@@ -423,14 +426,31 @@ async function syncNowManual(full=false){
     toast("Sedang offline — data lokal tetap aman, antrean akan dikirim saat online.");
     return;
   }
-  setBusy(true, full ? "Full sync ulang dari Google Sheets..." : "Menyinkronkan antrean & delta...");
+  if(full){
+    const okFull = await uiConfirm(
+      "Full Sync Ulang akan mengunduh ulang seluruh baris dari Google Sheets.\n\nUntuk pemakaian harian, gunakan tombol 'Sync' biasa karena sudah otomatis HANYA mengunduh data terbaru yang berubah saja (hemat kuota). Tetap jalankan Full Sync Ulang?",
+      "Konfirmasi Full Sync Ulang",
+      { okText: "Ya, Unduh Ulang Semua", danger: true }
+    );
+    if(!okFull) return;
+  }
+  setBusy(true, full ? "Full sync ulang dari Google Sheets..." : "Memeriksa & menyinkronkan data terbaru saja...");
   try{
     const res = await CNCSync.syncNow({ force: true, full: !!full });
-    await reloadLocalState();
     if(res.ok){
       const m = res.merged || {};
       const pulled = (m.templates||0) + (m.parts||0) + (m.movements||0) + (m.storages||0) + (m.acrylics||0) + (m.acrylicLogs||0);
-      toast(`Sync selesai · upload ${res.pushed||0}, unduh ${pulled} perubahan`);
+      const sizeTxt = CNCSync.formatBytes ? CNCSync.formatBytes(res.rxBytes || 0) : "";
+      if((res.pushed || 0) > 0 || pulled > 0 || !dataLoaded){
+        await reloadLocalState();
+      }else{
+        updateHeader();
+      }
+      if((res.pushed || 0) === 0 && pulled === 0){
+        toast(`✓ Data sudah paling baru · tidak ada unduhan ulang (${sizeTxt})`);
+      }else{
+        toast(`✓ Sync terbaru: upload ${res.pushed||0}, unduh ${pulled} data baru (${sizeTxt})`);
+      }
     }else if(res.authError){
       uiAlert("Sesi kedaluwarsa/dicabut di server. Silakan login ulang (data lokal & antrean tidak hilang).");
       openLoginModal("Sesi kedaluwarsa/dicabut. Silakan login ulang untuk melanjutkan sync.");
@@ -447,33 +467,44 @@ async function syncNowManual(full=false){
 }
 async function syncData(){ return syncNowManual(false); }
 
-/* ================= PENGATURAN SERVER (config.js + override IndexedDB) ================= */
+/* ================= PENGATURAN SERVER & MODE HEMAT DATA ================= */
 async function openServerSettingsModal(){
   const cfg = await CNCDB.getEffectiveConfig();
-  $("modalTitle").textContent = "⚙️ Pengaturan Server Apps Script";
+  const st = CNCSync.getState();
+  const dsm = String(cfg.dataSaverMode || "auto");
+  const quotaStr = CNCSync.formatBytes ? CNCSync.formatBytes(st.sessionBytesRx || 0) : "0 B";
+  $("modalTitle").textContent = "⚙️ Pengaturan Server & Hemat Data";
   $("modalContent").innerHTML = `
     <div class="card">
-      <p class="muted">Konfigurasi dapat diisi di file <code>public/config.js</code> atau disimpan di perangkat ini. Semua sync menggunakan <b>POST text/plain</b> langsung ke Apps Script (tanpa OpenSheet).</p>
+      <p class="muted">Sinkronisasi menggunakan <b>Smart Incremental Delta Sync</b>: hanya data terbaru yang berubah sejak sync terakhir yang diunduh, sedangkan data lama &amp; gambar sketch yang sudah tersimpan lokal tidak diunduh ulang.</p>
       <label>URL Web App Apps Script (wajib berakhiran /exec)</label>
       <input id="cfgApiUrl" value="${escAttr(cfg.apiUrl||"")}" placeholder="https://script.google.com/macros/s/.../exec"/>
+      <label>Mode Hemat Kuota Internet (Data Saver)</label>
+      <select id="cfgDataSaver">
+        <option value="auto" ${dsm==="auto"?"selected":""}>Otomatis (Hemat saat Data Seluler / Penghemat Data HP aktif)</option>
+        <option value="on" ${dsm==="on"?"selected":""}>Selalu Hemat Maksimal (Tanpa polling idle, hanya sync data baru)</option>
+        <option value="off" ${dsm==="off"?"selected":""}>Standar Wi-Fi (Cek update terbaru berkala dengan revisi ringan)</option>
+      </select>
       <label>Spreadsheet ID (opsional, catatan admin saja)</label>
       <input id="cfgSheetId" value="${escAttr(cfg.spreadsheetId||"")}" placeholder="Opsional"/>
       <div class="actions">
         <button class="good" type="button" onclick="saveServerSettingsUI()">💾 Simpan Pengaturan</button>
         <button type="button" onclick="testConnectionFromModal()">🔌 Tes Koneksi</button>
       </div>
-      <div id="cfgTestStatus" class="scan-status" style="margin-top:10px">${cfg.apiUrl ? "Server terkonfigurasi." : "URL Apps Script belum diisi."}</div>
+      <div id="cfgTestStatus" class="scan-status" style="margin-top:10px">${cfg.apiUrl ? "Server terkonfigurasi." : "URL Apps Script belum diisi."} · Pemakaian kuota sesi ini: <b>${esc(quotaStr)}</b></div>
     </div>`;
   openModal();
 }
 async function saveServerSettingsUI(){
   const apiUrl = String($("cfgApiUrl")?.value || "").trim().replace(/\/+$/,"");
   const spreadsheetId = String($("cfgSheetId")?.value || "").trim();
+  const dataSaverMode = String($("cfgDataSaver")?.value || "auto").trim();
   if(apiUrl){
     try{ CNCSync.validateApiUrl(apiUrl); }catch(e){ return uiAlert(e.message); }
   }
-  await CNCDB.saveConfig({ apiUrl, spreadsheetId });
-  toast("Pengaturan server tersimpan");
+  await CNCDB.saveConfig({ apiUrl, spreadsheetId, dataSaverMode });
+  await CNCSync.refreshOutboxCounters();
+  toast("Pengaturan server & mode hemat data tersimpan");
   await updateLoginConfigHint();
   closeModal();
 }
@@ -2173,7 +2204,7 @@ async function viewSketch(tid){
   if(!t) return;
   try{
     setBusy(true,"Membuka sketch (cache lokal / Drive)...");
-    const list = await CNCSync.fetchSketch(tid);
+    const list = await CNCSync.fetchSketch(tid, t.sketchUpdatedAt || "");
     const img = list && list[0] ? list[0] : "";
     if(!img) return uiAlert("Sketch belum ada untuk template ini.");
     openImageViewer(img, `Sketch Template · ${t.buyer} ${t.stylekp}`);

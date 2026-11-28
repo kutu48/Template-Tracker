@@ -94,7 +94,7 @@ function doPost(e) {
     }
     if (action === 'logout') return withWriteLock_(function () { return logout_(token); });
     if (action === 'syncDelta') return syncDelta_(payload);
-    if (action === 'getSketch') return getSketch_(payload.id || payload.templateId);
+    if (action === 'getSketch') return getSketch_(payload);
     if (action === 'listUsers') return listUsers_();
     if (action === 'filterMovements') return filterMovements_(payload);
 
@@ -400,7 +400,42 @@ function withWriteLock_(fn, waitMs) {
   }
 }
 
-/* ================= DELTA SYNC (since=timestamp) ================= */
+/* ================= DELTA SYNC (since=timestamp + rev + knownVersions) ================= */
+
+var DATA_SYNC_SHEETS_ = {
+  STORAGES: true,
+  TEMPLATES: true,
+  TEMPLATE_PARTS: true,
+  MOVEMENTS: true,
+  SKETCHES: true,
+  ACRYLIC_STOCKS: true,
+  ACRYLIC_LOGS: true
+};
+var DATA_REV_CACHE_KEY_ = 'CNC_DATA_REV_V52';
+var DATA_REV_PROP_KEY_ = 'CNC_DATA_REV_V52';
+var DATA_REV_TTL_SEC_ = 180;
+
+function bumpDataRevision_(sheetName) {
+  if (sheetName && !DATA_SYNC_SHEETS_[sheetName]) return '';
+  var rev = Date.now().toString(36) + '-' + Utilities.getUuid().slice(0, 6);
+  try { PropertiesService.getScriptProperties().setProperty(DATA_REV_PROP_KEY_, rev); } catch (e) {}
+  try { CacheService.getScriptCache().put(DATA_REV_CACHE_KEY_, rev, DATA_REV_TTL_SEC_); } catch (e2) {}
+  return rev;
+}
+
+function getCachedDataRevision_() {
+  try { return CacheService.getScriptCache().get(DATA_REV_CACHE_KEY_) || ''; } catch (e) { return ''; }
+}
+
+function ensureDataRevision_() {
+  var cached = getCachedDataRevision_();
+  if (cached) return cached;
+  var saved = '';
+  try { saved = PropertiesService.getScriptProperties().getProperty(DATA_REV_PROP_KEY_) || ''; } catch (e) {}
+  if (!saved) saved = Date.now().toString(36) + '-init';
+  try { CacheService.getScriptCache().put(DATA_REV_CACHE_KEY_, saved, DATA_REV_TTL_SEC_); } catch (e2) {}
+  return saved;
+}
 
 function syncDelta_(p) {
   p = p || {};
@@ -408,6 +443,31 @@ function syncDelta_(p) {
   var sinceRaw = String(p.since || '').trim();
   var sinceMs = sinceRaw ? parseTimeMs_(sinceRaw) : 0;
   var isDelta = !!sinceMs;
+  var clientRev = String(p.clientRev || '').trim();
+  var known = (p.knownVersions && typeof p.knownVersions === 'object') ? p.knownVersions : {};
+
+  // Fast-path hemat kuota: jika revisi data di CacheService belum berubah sejak sync terakhir klien,
+  // langsung balas ~120 byte tanpa membaca 7 tab Spreadsheet sama sekali!
+  var cachedRev = getCachedDataRevision_();
+  if (isDelta && clientRev && cachedRev && clientRev === cachedRev) {
+    return json_({
+      ok: true,
+      version: APP_VERSION,
+      unchanged: true,
+      fullSync: false,
+      since: sinceRaw,
+      rev: cachedRev,
+      serverTime: serverTime,
+      data: {
+        storages: [],
+        templates: [],
+        parts: [],
+        movements: [],
+        acrylics: [],
+        acrylicLogs: []
+      }
+    });
+  }
 
   var allTemplates = readExcept_('TEMPLATES', ['sketch']);
   var allParts = read_('TEMPLATE_PARTS');
@@ -417,12 +477,18 @@ function syncDelta_(p) {
   var allAcrylics = read_('ACRYLIC_STOCKS');
   var allAcrylicLogs = read_('ACRYLIC_LOGS');
   var sketchMeta = getActiveSketchMeta_();
+  var activeRev = ensureDataRevision_();
 
   var templates = allTemplates.filter(function (t) {
     if (!t.id) return false;
-    if (!isDelta) return true;
-    var u = Math.max(parseTimeMs_(t.updatedAt), parseTimeMs_(t.createdAt), sketchMeta[String(t.id)] ? sketchMeta[String(t.id)].updatedMs : 0);
-    return u > sinceMs;
+    var tid = String(t.id);
+    var sm = sketchMeta[tid];
+    var u = Math.max(parseTimeMs_(t.updatedAt), parseTimeMs_(t.createdAt), sm ? sm.updatedMs : 0);
+    if (isDelta && u <= sinceMs) return false;
+    var verIso = toIso_(t.updatedAt || t.createdAt) + (sm && sm.updatedMs ? ('|' + sm.updatedMs) : '');
+    var bareIso = toIso_(t.updatedAt || t.createdAt);
+    if (known['TPL:' + tid] && (known['TPL:' + tid] === verIso || (!sm && known['TPL:' + tid] === bareIso))) return false;
+    return true;
   }).map(function (t) {
     var tid = String(t.id);
     var sm = sketchMeta[tid];
@@ -434,6 +500,7 @@ function syncDelta_(p) {
       currentStorage: String(t.currentStorage || ''),
       hasSketch: !!(sm && sm.count > 0),
       sketchCount: sm ? sm.count : 0,
+      sketchUpdatedAt: (sm && sm.updatedMs) ? new Date(sm.updatedMs).toISOString() : '',
       createdBy: String(t.createdBy || ''),
       createdAt: toIso_(t.createdAt),
       updatedAt: toIso_(t.updatedAt || t.createdAt),
@@ -449,9 +516,12 @@ function syncDelta_(p) {
 
   var parts = allParts.filter(function (pp) {
     if (!pp.partId && !pp.templateId) return false;
-    if (!isDelta) return true;
     var u = Math.max(parseTimeMs_(pp.updatedAt), parseTimeMs_(pp.createdAt));
-    return u > sinceMs;
+    if (isDelta && u <= sinceMs) return false;
+    var pid = String(pp.partId || '');
+    var verIso = toIso_(pp.updatedAt || pp.createdAt);
+    if (pid && known['PRT:' + pid] && known['PRT:' + pid] === verIso) return false;
+    return true;
   }).map(function (pp) {
     return {
       partId: String(pp.partId || ''),
@@ -470,9 +540,12 @@ function syncDelta_(p) {
 
   var storages = allStorages.filter(function (s) {
     if (!s.code) return false;
-    if (!isDelta) return true;
     var u = Math.max(parseTimeMs_(s.updatedAt), parseTimeMs_(s.createdAt));
-    return u > sinceMs;
+    if (isDelta && u <= sinceMs) return false;
+    var code = norm_(s.code);
+    var verIso = toIso_(s.updatedAt || s.createdAt);
+    if (known['STO:' + code] && known['STO:' + code] === verIso) return false;
+    return true;
   }).map(function (s) {
     return {
       code: norm_(s.code),
@@ -486,8 +559,10 @@ function syncDelta_(p) {
 
   var movements = allMovements.filter(function (m) {
     if (!m.id) return false;
-    if (!isDelta) return true;
-    return parseTimeMs_(m.at) > sinceMs;
+    if (isDelta && parseTimeMs_(m.at) <= sinceMs) return false;
+    var mid = String(m.id);
+    if (known['MOV:' + mid]) return false;
+    return true;
   }).map(function (m) {
     return {
       id: String(m.id),
@@ -503,22 +578,31 @@ function syncDelta_(p) {
 
   var acrylics = allAcrylics.filter(function (a) {
     if (!a.id) return false;
-    if (!isDelta) return true;
     var u = Math.max(parseTimeMs_(a.updatedAt), parseTimeMs_(a.createdAt));
-    return u > sinceMs;
+    if (isDelta && u <= sinceMs) return false;
+    var aid = String(a.id);
+    var verIso = toIso_(a.updatedAt || a.createdAt);
+    if (known['ACR:' + aid] && known['ACR:' + aid] === verIso) return false;
+    return true;
   }).map(cleanAcrylicRow_);
 
   var acrylicLogs = allAcrylicLogs.filter(function (l) {
     if (!l.id) return false;
-    if (!isDelta) return true;
-    return parseTimeMs_(l.at) > sinceMs;
+    if (isDelta && parseTimeMs_(l.at) <= sinceMs) return false;
+    var lid = String(l.id);
+    if (known['ACRLOG:' + lid]) return false;
+    return true;
   }).map(cleanAcrylicLogRow_);
+
+  var totalItems = storages.length + templates.length + parts.length + movements.length + acrylics.length + acrylicLogs.length;
 
   return json_({
     ok: true,
     version: APP_VERSION,
+    unchanged: isDelta && totalItems === 0,
     fullSync: !isDelta,
     since: sinceRaw,
+    rev: activeRev,
     serverTime: serverTime,
     data: {
       storages: storages,
@@ -1706,19 +1790,42 @@ function toggleUserActive_(p) {
 
 /* ================= SKETCHES (GOOGLE DRIVE PRIVAT) ================= */
 
-function getSketch_(id) {
-  id = String(id || '').trim();
+function getSketch_(idOrPayload) {
+  var isObj = idOrPayload && typeof idOrPayload === 'object';
+  var id = String(isObj ? (idOrPayload.id || idOrPayload.templateId || '') : (idOrPayload || '')).trim();
+  var sinceRaw = isObj ? String(idOrPayload.sinceUpdatedAt || '').trim() : '';
+  var sinceMs = sinceRaw ? parseTimeMs_(sinceRaw) : 0;
   if (!id) return json_({ ok: false, version: APP_VERSION, message: 'ID template wajib.' });
+
+  var meta = getActiveSketchMeta_()[id];
+  if (sinceMs && meta && meta.updatedMs > 0 && meta.updatedMs <= sinceMs) {
+    return json_({
+      ok: true,
+      version: APP_VERSION,
+      id: id,
+      notModified: true,
+      updatedAt: new Date(meta.updatedMs).toISOString()
+    });
+  }
+
   var legacy = readLegacySketch_(id);
-  if (legacy) { saveSketchesForTemplate_(id, [legacy]); clearLegacySketch_(id); }
+  if (legacy) { saveSketchesForTemplate_(id, [legacy]); clearLegacySketch_(id); meta = getActiveSketchMeta_()[id]; }
   var sketches = readSketchesForTemplate_(id);
   if (sketches.length && !hasDriveSketchRef_(id)) {
     saveSketchesForTemplate_(id, sketches);
     var t = findRow_('TEMPLATES', 'id', id);
     if (t) update_('TEMPLATES', t._row, { sketch: 'DRIVE', updatedAt: new Date().toISOString() });
     sketches = readSketchesForTemplate_(id);
+    meta = getActiveSketchMeta_()[id];
   }
-  return json_({ ok: true, version: APP_VERSION, id: id, sketches: sketches, sketch: sketches[0] || '' });
+  return json_({
+    ok: true,
+    version: APP_VERSION,
+    id: id,
+    updatedAt: (meta && meta.updatedMs) ? new Date(meta.updatedMs).toISOString() : new Date().toISOString(),
+    sketches: sketches,
+    sketch: sketches[0] || ''
+  });
 }
 
 function uploadSketch_(p, session) {
@@ -1870,6 +1977,7 @@ function deleteSketchChunks_(templateId) {
   for (var i = ids.length - 1; i >= 0; i--) {
     if (String(ids[i][0]) === String(templateId)) sh.deleteRow(i + 2);
   }
+  bumpDataRevision_('SKETCHES');
 }
 
 function migrateLegacySketchChunksToDrive_() {
@@ -2275,6 +2383,7 @@ function appendRows_(name, rows) {
   var sh = ensureSheet_(name);
   var values = rows.map(function (obj) { return h.map(function (x) { return obj[x] == null ? '' : obj[x]; }); });
   sh.getRange(sh.getLastRow() + 1, 1, values.length, h.length).setValues(values);
+  bumpDataRevision_(name);
   return values.length;
 }
 
@@ -2283,6 +2392,7 @@ function update_(name, row, obj) {
   var h = SHEETS[name];
   var old = sh.getRange(row, 1, 1, h.length).getValues()[0];
   sh.getRange(row, 1, 1, h.length).setValues([h.map(function (x, i) { return obj[x] == null ? old[i] : obj[x]; })]);
+  bumpDataRevision_(name);
 }
 
 function deleteSheetRows_(sheetName, rowNumbers) {
@@ -2292,6 +2402,7 @@ function deleteSheetRows_(sheetName, rowNumbers) {
   if (!sorted.length) return;
   var sh = ensureSheet_(sheetName);
   sorted.forEach(function (row) { sh.deleteRow(row); });
+  bumpDataRevision_(sheetName);
 }
 
 function findRow_(name, key, val) {

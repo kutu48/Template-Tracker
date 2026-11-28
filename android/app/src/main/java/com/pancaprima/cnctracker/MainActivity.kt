@@ -5,6 +5,8 @@ import android.app.Activity
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +17,7 @@ import android.provider.MediaStore
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -126,6 +129,7 @@ class MainActivity : BridgeActivity() {
             domStorageEnabled = true
             databaseEnabled = true
             allowContentAccess = true
+            cacheMode = WebSettings.LOAD_DEFAULT
         }
         webView.addJavascriptInterface(AndroidBridge(), "Android")
 
@@ -468,6 +472,33 @@ class MainActivity : BridgeActivity() {
                 true
             } catch (_: Exception) {
                 false
+            }
+        }
+
+        @JavascriptInterface
+        fun getNetworkInfoJson(): String {
+            return try {
+                val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
+                val activeNet = cm.activeNetwork
+                val caps = if (activeNet != null) cm.getNetworkCapabilities(activeNet) else null
+                val online = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                val metered = cm.isActiveNetworkMetered
+                val dataSaver = cm.restrictBackgroundStatus == ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+                val transport = when {
+                    caps == null -> "none"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
+                    caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
+                    else -> "other"
+                }
+                JSONObject().apply {
+                    put("online", online)
+                    put("metered", metered)
+                    put("dataSaver", dataSaver)
+                    put("transport", transport)
+                }.toString()
+            } catch (_: Exception) {
+                """{"online":true,"metered":false,"dataSaver":false,"transport":"unknown"}"""
             }
         }
     }
