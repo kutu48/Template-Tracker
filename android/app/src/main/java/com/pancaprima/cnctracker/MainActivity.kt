@@ -96,8 +96,12 @@ class MainActivity : BridgeActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Android 15 (targetSdk 35) Edge-to-Edge Safe Area Insets
+        // Android 15 (targetSdk 35) Edge-to-Edge Safe Area Insets + Light Frosted System Bars
         WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = true
+            isAppearanceLightNavigationBars = true
+        }
         val contentRoot = findViewById<android.view.View>(android.R.id.content)
         if (contentRoot != null) {
             ViewCompat.setOnApplyWindowInsetsListener(contentRoot) { v, windowInsets ->

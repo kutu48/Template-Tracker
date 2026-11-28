@@ -3,420 +3,611 @@
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
-  <meta name="theme-color" content="#0f2342"/>
+  <meta name="theme-color" content="#eaf2fb"/>
   <meta name="description" content="CNC Template Tracker Offline-First — Manajemen lokasi storage template CNC, split distribusi, dan stok bahan baku akrilik."/>
   <title>CNC Template Tracker — Offline-First</title>
   <link rel="stylesheet" href="./styles.css"/>
 </head>
 <body>
-<header class="no-print">
-  <div class="app-head">
-    <div class="brand">
-      <div class="brand-row">
-        <div class="brand-logo" onclick="showPage('home')" title="Kembali ke Dashboard">📐</div>
-        <div>
-          <h1 onclick="showPage('home')">CNC Template Tracker</h1>
-          <small>Offline-First · Blue Navy Edition</small>
-        </div>
-      </div>
-      <div class="brand-tools">
-        <span class="sync-pill online" id="syncNetBadge">🟢 Online</span>
-        <button class="sync-pill clean hidden" id="syncQueueBadge" type="button" onclick="openOutboxModal()">✓ Tersinkron</button>
-        <button class="small hidden" id="btnHeaderSync" type="button" onclick="syncNowManual()" style="background:rgba(255,255,255,.15);color:#fff;border-color:rgba(255,255,255,.28)">🔄 Sync</button>
-        <span class="last-sync-tag hidden" id="headerLastSync">Sync: -</span>
-      </div>
-    </div>
-    <div class="sync-head">
-      <div id="headerSyncStatus">Ringkasan Lokasi &amp; Template CNC</div>
-      <div class="head-auth-row">
-        <span class="user-chip hidden" id="whoami"></span>
-        <button class="small btn-header-login" id="btnHeaderLogin" type="button" onclick="openLoginModal()">🔐 Login</button>
-        <button class="small bad hidden" id="btnHeaderLogout" type="button" onclick="logout()">Logout</button>
-      </div>
-    </div>
-  </div>
-</header>
-
 <div class="app-shell" id="appShell">
-<aside class="side-nav hidden no-print" id="sideNav" aria-label="Navigasi Utama">
-  <div class="side-nav-group">Utama</div>
-  <button type="button" data-page="home" class="active" onclick="showPage('home')"><span class="sn-ic">🏠</span><span>Dashboard</span></button>
-  <button type="button" data-page="templateInput" onclick="showPage('templateInput')"><span class="sn-ic">➕</span><span>Input Template</span></button>
-  <button type="button" data-page="distribution" onclick="showPage('distribution')"><span class="sn-ic">📦</span><span>Distribusi</span></button>
-  <button type="button" data-page="acrylic" onclick="showPage('acrylic')"><span class="sn-ic">🧱</span><span>Stok Akrilik</span></button>
-  <button type="button" data-page="storage" onclick="showPage('storage')"><span class="sn-ic">📷</span><span>Scan / Storage</span></button>
-  <button type="button" data-page="movement" onclick="showPage('movement')"><span class="sn-ic">🔁</span><span>Movement</span></button>
 
-  <div class="side-nav-group">Data &amp; Laporan</div>
-  <button type="button" data-page="dashboardStorage" onclick="showPage('dashboardStorage')"><span class="sn-ic">📊</span><span>Dashboard Storage</span></button>
-  <button type="button" data-page="templateList" onclick="showPage('templateList')"><span class="sn-ic">📋</span><span>List Template</span></button>
-  <button type="button" data-page="movementHistory" onclick="showPage('movementHistory')"><span class="sn-ic">🕘</span><span>5 Movement Terakhir</span></button>
+  <!-- DESKTOP PETROL-NAVY ICON RAIL (REFERENCE 1) -->
+  <aside class="side-nav hidden no-print" id="sideNav" aria-label="Navigasi Utama">
+    <div class="side-nav-morph" id="sideNavMorphPill" aria-hidden="true"></div>
 
-  <div class="side-nav-group">Label &amp; Lapangan</div>
-  <button type="button" data-page="templateQrPrint" onclick="showPage('templateQrPrint')"><span class="sn-ic">🏷️</span><span>Print QR Template</span></button>
-  <button type="button" data-page="printqr" onclick="showPage('printqr')"><span class="sn-ic">🖨️</span><span>Print QR Storage</span></button>
-  <button type="button" data-page="fieldUpdate" onclick="showPage('fieldUpdate')"><span class="sn-ic">🧾</span><span>Update Lapangan</span></button>
-  <button type="button" data-page="importExisting" onclick="showPage('importExisting')"><span class="sn-ic">📥</span><span>Import Excel/CSV</span></button>
+    <button type="button" data-page="home" class="active" onclick="showPage('home')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg></span>
+      <span>Dashboard</span>
+    </button>
+    <button type="button" data-page="templateInput" onclick="showPage('templateInput')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg></span>
+      <span>Input</span>
+    </button>
+    <button type="button" data-page="distribution" onclick="showPage('distribution')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3.3 8.7 12 14l8.7-5.3M12 21v-7"/></svg></span>
+      <span>Distribusi</span>
+    </button>
+    <button type="button" data-page="acrylic" onclick="showPage('acrylic')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span>
+      <span>Akrilik</span>
+    </button>
+    <button type="button" data-page="storage" onclick="showPage('storage')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M18 4h2a1 1 0 0 1 1 1v2M21 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></span>
+      <span>Storage</span>
+    </button>
+    <button type="button" data-page="movement" onclick="showPage('movement')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="m17 3 4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16"/><path d="m7 21-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/></svg></span>
+      <span>Movement</span>
+    </button>
+    <button type="button" data-page="templateList" onclick="showPage('templateList')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
+      <span>Template</span>
+    </button>
+    <button type="button" data-page="templateQrPrint" onclick="showPage('templateQrPrint')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M6 9V4h12v5"/><rect x="6" y="14" width="12" height="6" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg></span>
+      <span>Print QR</span>
+    </button>
+    <button type="button" data-page="master" onclick="showPage('master')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
+      <span>Master</span>
+    </button>
+    <button type="button" data-page="userManagement" id="sideNavUserManagement" class="hidden" onclick="showPage('userManagement')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+      <span>Users</span>
+    </button>
+    <button type="button" onclick="openMoreMenuModal()">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
+      <span>Lainnya</span>
+    </button>
+  </aside>
 
-  <div class="side-nav-group">Sistem</div>
-  <button type="button" data-page="master" onclick="showPage('master')"><span class="sn-ic">⚙️</span><span>Master &amp; Backup</span></button>
-  <button type="button" data-page="userManagement" id="sideNavUserManagement" class="hidden" onclick="showPage('userManagement')"><span class="sn-ic">👥</span><span>User Management</span></button>
-</aside>
-
-<main class="wrap" id="app">
-<section class="page" id="page-home">
-  <div class="home-hero">
-    <div class="hero-top">
-      <div>
-        <h2>Dashboard Template CNC</h2>
-        <div class="muted" id="homeSyncSummary">Ringkasan sebaran template per lokasi / storage</div>
-      </div>
-      <div class="hero-quick-btns hidden" id="heroQuickBtnsAuth">
-        <button class="hero-primary" type="button" onclick="showPage('templateInput')">➕ Input Template</button>
-        <button type="button" onclick="showPage('acrylic')">🧱 Stok Akrilik</button>
-        <button type="button" onclick="showPage('distribution')">📦 Distribusi</button>
-        <button type="button" onclick="showPage('storage')">📷 Scan Storage</button>
-      </div>
-    </div>
-    <div class="summary-box" id="homeKpiBox">
-      <div class="mini" onclick="openFilteredTemplates('')" title="Total seluruh template aktif">
-        <div class="mini-top"><span>Total Template</span><span>📋</span></div>
-        <b id="sumTemplates">0</b>
-        <span>Semua aktif</span>
-      </div>
-      <div class="mini" onclick="showPage('distribution')" title="Template siap distribusi">
-        <div class="mini-top"><span>Waiting</span><span>⏳</span></div>
-        <b id="sumWaiting">0</b>
-        <span>Siap distribusi</span>
-      </div>
-      <div class="mini" onclick="openFilteredTemplates('DISTRIBUTED')" title="Template di lokasi/storage">
-        <div class="mini-top"><span>Distributed</span><span>✅</span></div>
-        <b id="sumDistributed">0</b>
-        <span>Di lokasi/storage</span>
-      </div>
-      <div class="mini hidden" id="kpiAcrylicCard" onclick="showPage('acrylic')" title="Kelola stok bahan baku akrilik">
-        <div class="mini-top"><span>Stok Akrilik</span><span>🧱</span></div>
-        <b id="sumAcrylicAvail">0</b>
-        <span id="sumAcrylicSub">lembar tersedia</span>
-      </div>
-      <div class="mini hidden" id="kpiLeftoverCard" onclick="openFilteredTemplates('LEFTOVER')" title="Lihat template dari sisa akrilik">
-        <div class="mini-top"><span>Sisa Akrilik</span><span>♻️</span></div>
-        <b id="sumLeftoverTpl">0</b>
-        <span>template hemat bahan</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Interactive Dashboard Filter & Analytics (Khusus Setelah Login) -->
-  <div class="card hidden" id="homeFilterCard">
-    <div class="topline">
-      <div>
-        <h3>📊 Filter &amp; Analitik Interaktif</h3>
-        <div class="muted">Filter langsung untuk melihat detail isi storage, rincian Buyer/Style, dan sisa bahan baku akrilik.</div>
-      </div>
-      <div class="actions" style="margin-top:0">
-        <button class="small" type="button" onclick="resetHomeFilter()">Reset Filter</button>
-        <button class="small primary" type="button" onclick="showPage('dashboardStorage')">Buka Full View →</button>
-      </div>
-    </div>
-    <div class="grid">
-      <div><label style="margin-top:4px">Buyer</label><select id="homeBuyerFilter" onchange="renderHomeAnalytics()"><option value="">Semua Buyer</option></select></div>
-      <div><label style="margin-top:4px">Style / KP</label><select id="homeStyleFilter" onchange="renderHomeAnalytics()"><option value="">Semua Style / KP</option></select></div>
-      <div><label style="margin-top:4px">Storage</label><select id="homeStorageFilter" onchange="renderHomeAnalytics()"><option value="">Semua Storage</option></select></div>
-      <div><label style="margin-top:4px">Cari Cepat</label><input id="homeQuickSearch" oninput="renderHomeAnalyticsDebounced()" placeholder="Buyer, Style, Part, Akrilik..."/></div>
-    </div>
-  </div>
-
-  <div class="dash-analytics-grid single-col" id="homeAnalyticsGrid">
-    <div class="card">
-      <div class="topline">
-        <div>
-          <h3>🗄️ Lokasi / Storage Template</h3>
-          <div class="muted" id="homeStorageSubtitle">Sebaran template per meja / storage</div>
-        </div>
-        <div class="storage-section-tools">
-          <input class="storage-search-inline" id="homeGuestStorageSearch" oninput="onHomeGuestSearchInput()" placeholder="🔍 Cari storage / area..." aria-label="Cari lokasi atau storage"/>
-          <span class="selected-counter" id="homeStorageCounter">0 lokasi</span>
-        </div>
-      </div>
-      <div id="homeStorageChart"></div>
-      <div id="homeStorageDrilldown" class="drilldown-box hidden"></div>
-    </div>
-    <div class="card hidden" id="homeAcrylicCard">
-      <div class="topline">
-        <div><h3>🧱 Ringkasan Stok Akrilik</h3><div class="muted">Pemakaian stok baru vs sisa template lain</div></div>
-        <button class="small primary" type="button" onclick="showPage('acrylic')">Kelola →</button>
-      </div>
-      <div id="homeAcrylicSummary"></div>
-    </div>
-  </div>
-
-  <div class="menu-grid hidden" id="homeMenuGrid">
-    <div class="menu-card" onclick="showPage('acrylic')"><div class="icon">🧱</div><b>Stok Akrilik</b><span>Input ukuran P×L×T &amp; log pemakaian</span></div>
-    <div class="menu-card" onclick="showPage('templateInput')"><div class="icon">➕</div><b>Input Template</b><span>Multi part, bahan akrilik, sketch</span></div>
-    <div class="menu-card" onclick="showPage('distribution')"><div class="icon">📦</div><b>Distribusi</b><span>Split part/size/qty &amp; anti-duplikat</span></div>
-    <div class="menu-card" onclick="showPage('dashboardStorage')"><div class="icon">📊</div><b>Dashboard Storage</b><span>Isi tiap storage + filter master</span></div>
-    <div class="menu-card" onclick="showPage('storage')"><div class="icon">📷</div><b>Scan / Storage</b><span>Cek isi meja via QR</span></div>
-    <div class="menu-card" onclick="showPage('movement')"><div class="icon">🔁</div><b>Movement</b><span>Pindah antar storage / repair</span></div>
-    <div class="menu-card" onclick="showPage('templateList')"><div class="icon">📋</div><b>List Template</b><span>Cari semua template &amp; sketch</span></div>
-    <div class="menu-card" onclick="showPage('templateQrPrint')"><div class="icon">🏷️</div><b>Print QR Template</b><span>A4 &amp; Thermal 58/80 mm + CT</span></div>
-    <div class="menu-card" onclick="showPage('fieldUpdate')"><div class="icon">🧾</div><b>Update Lapangan</b><span>Klik storage → tambah 10+ template</span></div>
-    <div class="menu-card" onclick="showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b><span>Paste Excel / CSV massal</span></div>
-    <div class="menu-card" onclick="showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Backup</b><span>Storage, QR, server, backup JSON</span></div>
-    <div class="menu-card hidden" id="menuUserManagement" onclick="showPage('userManagement')"><div class="icon">👥</div><b>User Management</b><span>Khusus super admin</span></div>
-  </div>
-
-  <div class="card movement-menu-card hidden" id="homeRecentMovementsCard" onclick="showPage('movementHistory')">
-    <div class="topline">
-      <div><h3>🕘 5 Movement Terakhir</h3><div class="muted">Aktivitas terbaru dari database lokal</div></div>
-      <button class="small primary" type="button" onclick="event.stopPropagation();showPage('movementHistory')">Buka History →</button>
-    </div>
-    <div id="recentMovements"></div>
-  </div>
-</section>
-
-<!-- === PAGE: STOK AKRILIK === -->
-<section class="page hidden" id="page-acrylic">
-  <div class="card">
-    <div class="topline">
-      <div>
-        <h2>🧱 Stok &amp; Record Bahan Baku Akrilik</h2>
-        <div class="muted">Catat stok akrilik masuk (Panjang × Lebar × Tebal). Pemakaian di Input Template otomatis mengurangi stok baru, sedangkan sisa template lain tercatat tanpa mengurangi stok baru.</div>
-      </div>
-      <button class="small" onclick="showPage('home')">← Home</button>
-    </div>
-    <div class="grid" style="margin-top:8px">
-      <div class="line-item" style="margin:0"><small>Jenis Ukuran Aktif</small><b id="acrStatTypes" style="font-size:20px">0</b></div>
-      <div class="line-item" style="margin:0"><small>Total Masuk (Lembar)</small><b id="acrStatIn" style="font-size:20px">0</b></div>
-      <div class="line-item" style="margin:0"><small>Terpakai (Lembar)</small><b id="acrStatUsed" style="font-size:20px">0</b></div>
-      <div class="line-item" style="margin:0;border-color:var(--navy-600);background:var(--navy-50)"><small>Sisa Tersedia (Lembar)</small><b id="acrStatAvail" style="font-size:20px;color:var(--navy-800)">0</b></div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="topline">
-      <h3>➕ Input Akrilik Masuk</h3>
-      <span class="badge acrylic" id="acrFormModeBadge">Ukuran sama akan otomatis menambah stok</span>
-    </div>
-    <div class="row-3">
-      <div><label>Panjang</label><input id="acrLength" type="number" step="0.1" min="0.1" placeholder="Contoh: 122"/></div>
-      <div><label>Lebar</label><input id="acrWidth" type="number" step="0.1" min="0.1" placeholder="Contoh: 244"/></div>
-      <div><label>Satuan Ukuran</label><select id="acrUnit"><option value="cm">cm (Sentimeter)</option><option value="mm">mm (Milimeter)</option></select></div>
-    </div>
-    <div class="row-3">
-      <div>
-        <label>Tebal Akrilik (mm)</label>
-        <input id="acrThickness" type="number" step="0.1" min="0.5" placeholder="Contoh: 3"/>
-        <div class="chip-row" style="margin-top:6px">
-          <span class="chip" onclick="setAcrThickness(2)">2 mm</span>
-          <span class="chip" onclick="setAcrThickness(3)">3 mm</span>
-          <span class="chip" onclick="setAcrThickness(4)">4 mm</span>
-          <span class="chip" onclick="setAcrThickness(5)">5 mm</span>
-          <span class="chip" onclick="setAcrThickness(6)">6 mm</span>
-          <span class="chip" onclick="setAcrThickness(8)">8 mm</span>
-          <span class="chip" onclick="setAcrThickness(10)">10 mm</span>
-        </div>
-      </div>
-      <div>
-        <label>Warna / Jenis (opsional)</label>
-        <input id="acrColor" list="acrColorSuggest" placeholder="Contoh: Bening / Putih Susu"/>
-        <datalist id="acrColorSuggest"><option value="BENING"></option><option value="PUTIH SUSU"></option><option value="HITAM"></option><option value="BIRU"></option><option value="MERAH"></option></datalist>
-      </div>
-      <div>
-        <label>Qty Lembar Masuk</label>
-        <input id="acrQty" type="number" step="0.25" min="0.01" value="1" placeholder="Jumlah lembar"/>
-      </div>
-    </div>
-    <label>Catatan / Supplier (opsional)</label>
-    <input id="acrNote" placeholder="Contoh: PO #102 / Supplier A / Gudang Bahan"/>
-    <div class="actions">
-      <button class="good" type="button" onclick="saveAcrylicStockIn()">💾 Simpan Stok Akrilik Masuk</button>
-      <button type="button" onclick="clearAcrylicForm()">Clear</button>
-      <button type="button" onclick="syncNowManual()">🔄 Sync Sekarang</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="topline">
-      <h3>📦 Daftar Stok Akrilik</h3>
-      <div class="chip-row" id="acrFilterChips" style="margin:0">
-        <span class="chip active" data-filter="all" onclick="setAcrylicStockFilter('all',this)">Semua</span>
-        <span class="chip" data-filter="available" onclick="setAcrylicStockFilter('available',this)">Tersedia</span>
-        <span class="chip" data-filter="low" onclick="setAcrylicStockFilter('low',this)">Menipis (≤2)</span>
-        <span class="chip" data-filter="empty" onclick="setAcrylicStockFilter('empty',this)">Habis</span>
-      </div>
-    </div>
-    <input id="acrSearch" oninput="renderAcrylicPage()" placeholder="Cari ukuran, tebal (misal 3mm), warna, catatan..."/>
-    <div id="acrylicStockList" style="margin-top:10px"></div>
-  </div>
-
-  <div class="card">
-    <div class="topline">
-      <h3>🕘 Riwayat Akrilik (Masuk, Pemakaian Baru &amp; Sisa Template)</h3>
-      <div class="chip-row" id="acrLogFilterChips" style="margin:0">
-        <span class="chip active" data-log="ALL" onclick="setAcrylicLogFilter('ALL',this)">Semua</span>
-        <span class="chip" data-log="IN" onclick="setAcrylicLogFilter('IN',this)">Stok Masuk</span>
-        <span class="chip" data-log="NEW_SHEET" onclick="setAcrylicLogFilter('NEW_SHEET',this)">Pakai Baru</span>
-        <span class="chip" data-log="LEFTOVER" onclick="setAcrylicLogFilter('LEFTOVER',this)">Sisa Template</span>
-      </div>
-    </div>
-    <div id="acrylicLogList"></div>
-  </div>
-</section>
-
-<section class="page hidden" id="page-movementHistory"><div class="card"><div class="topline"><h2>🕘 5 Movement Terakhir / History</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="muted">Maksimal <b>5 movement terbaru</b> ditampilkan dari database lokal. Filter tetap tersedia; hasilnya dibatasi ke 5 baris.</div><div class="chip-row" id="mhPeriodChips"><span class="chip active" data-days="-1" onclick="setMhPeriod(-1,this)">Semua</span><span class="chip" data-days="7" onclick="setMhPeriod(7,this)">7 Hari</span><span class="chip" data-days="30" onclick="setMhPeriod(30,this)">30 Hari</span><span class="chip" data-days="90" onclick="setMhPeriod(90,this)">3 Bulan</span><span class="chip" data-days="0" onclick="setMhPeriod(0,this)">Custom Tanggal</span></div><div class="row hidden" id="mhCustomDateRow"><div><label>Dari Tanggal</label><input type="date" id="mhFrom"/></div><div><label>Sampai Tanggal</label><input type="date" id="mhTo"/></div></div><div class="row"><div><label>Jenis Movement</label><select id="mhType" onchange="renderMovementHistory()"><option value="">Semua Jenis</option><option value="DISTRIBUTE">Distribusi</option><option value="TRANSFER">Transfer</option><option value="REPAIR">Repair</option><option value="RETURN">Return</option><option value="OUT">Keluar</option><option value="IMPORT_EXISTING">Import Lapangan</option><option value="UPDATE_EXISTING">Update Lapangan</option></select></div><div><label>Storage (asal/tujuan)</label><select id="mhStorage" onchange="renderMovementHistory()"><option value="">Semua Storage</option></select></div></div><label>Cari (buyer / style / user / catatan / ID)</label><input id="mhSearch" oninput="renderMovementHistoryDebounced()" placeholder="Contoh: PUMA, KP-123, operator01..."/><div class="actions"><button class="good" onclick="applyMovementHistoryFilter()">🔍 Terapkan Filter</button><button onclick="resetMovementHistoryFilter()">Reset</button></div><div id="mhInfo" class="scan-status hidden"></div><div id="mhList"></div></div></section>
-<section class="page hidden" id="page-dashboardStorage"><div class="card"><div class="topline"><h2>Dashboard Isi Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="muted">Menampilkan isi masing-masing storage secara real-time dari database lokal.</div><div class="grid"><div><label>Filter Storage</label><select id="dashStorageFilter" onchange="renderDashboardStorage()"><option value="">Semua Storage</option></select></div><div><label>Filter Buyer</label><select id="dashBuyerFilter" onchange="renderDashboardStorage()"><option value="">Semua Buyer</option></select></div><div><label>Filter Style / KP</label><select id="dashStyleFilter" onchange="renderDashboardStorage()"><option value="">Semua Style / KP</option></select></div><div><label>Filter Part</label><select id="dashPartFilter" onchange="renderDashboardStorage()"><option value="">Semua Part</option></select></div></div><div class="actions"><button onclick="resetDashboardStorageFilter()">Reset Filter</button><button class="good" onclick="syncNowManual()">🔄 Sync Sekarang</button></div><div id="dashboardStorageBox"></div></div></section>
-
-<section class="page hidden" id="page-templateInput">
-  <div class="card">
-    <div class="topline"><h2>Input Template Baru</h2><button class="small" onclick="showPage('home')">← Home</button></div>
-    <div class="muted">Disimpan ke database lokal dulu (bisa offline) lalu disinkronkan otomatis ke Google Sheets &amp; Drive.</div>
-    <div class="row">
-      <div><label>Buyer</label><input id="buyer" list="buyerSuggest" onblur="normalizeInputLive(this)" placeholder="Ketik / pilih Buyer"/><datalist id="buyerSuggest"></datalist></div>
-      <div><label>Style / KP</label><input id="stylekp" list="styleSuggest" onblur="normalizeInputLive(this)" placeholder="Ketik / pilih Style / KP"/><datalist id="styleSuggest"></datalist></div>
-    </div>
-    <label>Part Template</label><datalist id="partSuggest"></datalist>
-    <div class="part-head"><span>Nama Template / Part</span><span>Size</span><span>Qty</span><span></span></div>
-    <div id="partRows"></div>
-    <div class="actions"><button onclick="addPartRow()" type="button">+ Tambah Part</button></div>
-
-    <!-- BAHAN BAKU AKRILIK -->
-    <div class="acrylic-box">
-      <div class="topline" style="margin-bottom:6px">
-        <div><b>🧱 Bahan Baku Akrilik</b><div class="muted">Pilih apakah template memakai stok akrilik baru atau sisa potongan template lain.</div></div>
-        <button class="small" type="button" onclick="showPage('acrylic')">+ Input Stok Akrilik</button>
-      </div>
-      <div class="acrylic-mode-grid" id="tplAcrylicModeGrid">
-        <div class="acrylic-mode-card active" data-mode="NEW_SHEET" onclick="setTemplateAcrylicMode('NEW_SHEET')">
-          <b>🧱 Pakai Stok Akrilik Baru</b>
-          <small>Otomatis mengurangi stok akrilik tersedia</small>
-        </div>
-        <div class="acrylic-mode-card" data-mode="LEFTOVER" onclick="setTemplateAcrylicMode('LEFTOVER')">
-          <b>♻️ Sisa Akrilik Template Lain</b>
-          <small>Tidak mengurangi stok baru, tetap tercatat</small>
-        </div>
-        <div class="acrylic-mode-card" data-mode="NONE" onclick="setTemplateAcrylicMode('NONE')">
-          <b>➖ Tanpa Catat Akrilik</b>
-          <small>Lewati pencatatan bahan baku akrilik</small>
-        </div>
-      </div>
-
-      <div id="tplAcrylicNewBox">
-        <div class="row">
-          <div>
-            <label>Pilih Stok Akrilik (Ukuran × Tebal)</label>
-            <select id="tplAcrylicId" onchange="updateTplAcrylicPreview()"></select>
+  <!-- FROSTED MAIN WORKSPACE SURFACE -->
+  <div class="workspace-surface">
+    <header class="top-navbar no-print">
+      <div class="app-head">
+        <div class="brand-row" onclick="showPage('home')" title="Kembali ke Dashboard">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <defs>
+                <linearGradient id="brandWaveA" x1="4" y1="6" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#38BDF8"/>
+                  <stop offset="1" stop-color="#1D4ED8"/>
+                </linearGradient>
+              </defs>
+              <rect x="3" y="3" width="26" height="26" rx="8" fill="url(#brandWaveA)"/>
+              <path d="M9 22V10l14 12H9Z" fill="#fff" fill-opacity=".92"/>
+              <path d="M13 19.5V15l5.5 4.5H13Z" fill="#1D4ED8"/>
+            </svg>
           </div>
+          <div class="brand-text">
+            <h1>CNC Template Tracker</h1>
+            <small id="headerSyncStatus">Ringkasan Lokasi &amp; Template CNC</small>
+          </div>
+        </div>
+
+        <div class="nav-right-cluster">
+          <span class="sync-pill online" id="syncNetBadge">Online</span>
+          <button class="sync-pill clean hidden" id="syncQueueBadge" type="button" onclick="openOutboxModal()">Tersinkron</button>
+          <button class="nav-circle-btn hidden" id="btnHeaderSync" type="button" onclick="syncNowManual()" title="Sync Sekarang" aria-label="Sync Sekarang">
+            <svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 0-15.5-6.3L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 15.5 6.3L21 16"/><path d="M16 16h5v5"/></svg>
+          </button>
+          <span class="last-sync-tag hidden" id="headerLastSync">Sync: -</span>
+
+          <!-- Tampil hanya saat belum login (Single Login Pill di Navbar) -->
+          <button class="btn-header-login" id="btnHeaderLogin" type="button" onclick="openLoginModal('', event)">Login</button>
+
+          <!-- Profile Capsule saat sudah login (Reference 1 style) -->
+          <div class="user-capsule hidden" id="userProfileCapsule">
+            <span class="user-avatar" id="userAvatarInitial">U</span>
+            <span class="user-chip hidden" id="whoami"></span>
+            <button class="bad btn-logout-mini hidden" id="btnHeaderLogout" type="button" onclick="logout()">Keluar</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap" id="app">
+      <section class="page" id="page-home">
+        <!-- DASHBOARD HEAD BAR (REFERENCE 1) -->
+        <div class="dash-head-bar">
           <div>
-            <label>Qty Lembar Dipakai</label>
-            <input id="tplAcrylicQty" type="number" step="0.25" min="0.01" value="1" oninput="updateTplAcrylicPreview()"/>
-            <div class="chip-row" style="margin-top:5px">
-              <span class="chip" onclick="setTplAcrylicQty(0.25)">0.25 lbr</span>
-              <span class="chip" onclick="setTplAcrylicQty(0.5)">0.5 lbr</span>
-              <span class="chip" onclick="setTplAcrylicQty(1)">1 lbr</span>
-              <span class="chip" onclick="setTplAcrylicQty(2)">2 lbr</span>
+            <div class="dash-breadcrumb">Dashboard</div>
+            <div class="dash-title-row">
+              <h2>Lokasi &amp; Storage CNC</h2>
+            </div>
+            <div class="muted" id="homeSyncSummary">Ringkasan sebaran template per lokasi / storage</div>
+          </div>
+
+          <div class="dash-head-tools">
+            <div class="view-Segmented" role="group" aria-label="Tampilan Kartu">
+              <button type="button" class="active" id="btnViewGrid" onclick="setHomeStorageViewMode('grid')" title="Tampilan Grid">
+                <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+              </button>
+              <button type="button" id="btnViewCompact" onclick="setHomeStorageViewMode('compact')" title="Tampilan Ringkas">
+                <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+              </button>
+            </div>
+
+            <div class="hero-quick-btns hidden" id="heroQuickBtnsAuth" style="display:flex;gap:7px;flex-wrap:wrap">
+              <button class="btn-create-pill" type="button" onclick="showPage('templateInput')">+ Input Template</button>
             </div>
           </div>
         </div>
-        <div id="tplAcrylicPreview" class="dist-alert info" style="margin-bottom:0"></div>
-      </div>
 
-      <div id="tplAcrylicLeftoverBox" class="hidden">
-        <label>Cari Template Asal Sisa Akrilik</label>
-        <input id="tplLeftoverSearch" oninput="renderTemplateAcrylicOptions()" placeholder="Ketik Buyer, Style/KP, atau ID template asal..."/>
-        <label>Pilih Template Asal Sisa Akrilik</label>
-        <select id="tplLeftoverSourceId" onchange="updateTplAcrylicPreview()"></select>
-        <label>Keterangan Sisa Akrilik (opsional)</label>
-        <input id="tplLeftoverNote" placeholder="Contoh: Sisa potongan 40×60 cm tebal 3mm"/>
-        <div class="dist-alert good" style="margin-bottom:0">♻️ Pemakaian dari sisa template lain <b>tidak mengurangi stok akrilik baru</b>, namun tetap direkam di riwayat akrilik untuk traceability.</div>
-      </div>
-    </div>
+        <!-- 2 FEATURED OVERVIEW CARDS (REFERENCE 1 TOP ROW) -->
+        <div class="featured-overview-grid" id="homeKpiBox">
+          <!-- Featured Card 1: Status Distribusi Template -->
+          <article class="feat-card">
+            <div class="feat-top">
+              <div class="feat-art azure" aria-hidden="true"></div>
+              <div class="feat-info">
+                <div class="feat-meta">
+                  <span id="featMetaTotal">0 Template Aktif</span>
+                  <span class="sep">|</span>
+                  <span id="featMetaLoc">0 Lokasi</span>
+                </div>
+                <h3>Status Distribusi Template</h3>
+                <p>Pemantauan real-time template yang sudah terdistribusi di meja produksi maupun menunggu distribusi.</p>
+              </div>
+              <span class="status-dot-pill" title="Aktif"><span class="status-dot"></span></span>
+            </div>
 
-    <label>Upload Sketch</label><input accept="image/*" capture="environment" id="sketch" type="file" onchange="onSketchSelected(this)"/>
-    <div class="paste-zone" id="sketchPasteZone" tabindex="0" onclick="this.focus()" title="Klik area ini lalu tekan CTRL+V"><div class="paste-zone-icon">📋</div><div><b>CTRL+V</b> paste screenshot (Print Screen / Snipping Tool) di sini<br><small class="muted">atau drag &amp; drop file gambar ke area ini · di HP: tekan lama → Tempel</small></div></div>
-    <div class="sketch-preview-box hidden" id="sketchPreviewBox"><img id="sketchPreviewImg" alt="Preview sketch"/><div class="actions" style="justify-content:center"><button class="small warn" type="button" onclick="openSketchCrop()">✂️ Crop / Atur Ulang</button><button class="small bad" type="button" onclick="clearSketch()">Hapus Sketch</button></div><div class="muted" id="sketchPreviewInfo"></div></div>
-    <div class="actions"><button class="good" onclick="saveTemplate()">💾 Simpan Template</button><button onclick="clearTemplateForm()">Clear</button></div>
-  </div>
-</section>
+            <div class="feat-tray">
+              <div class="tray-col">
+                <span class="tray-label">Progress Template</span>
+                <div class="seg-nodes">
+                  <span class="seg-node green" onclick="openFilteredTemplates('DISTRIBUTED')" title="Distributed (Sudah di lokasi)"><b id="sumDistributed">0</b></span>
+                  <span class="seg-node amber" onclick="showPage('distribution')" title="Waiting Distribution"><b id="sumWaiting">0</b></span>
+                  <span class="seg-node slate" onclick="openFilteredTemplates('')" title="Total Template"><b id="sumTemplates">0</b></span>
+                </div>
+              </div>
+              <div class="tray-col">
+                <span class="tray-label">Sebaran Storage</span>
+                <div class="avatar-stack">
+                  <span class="av-circle mint" title="Distributed">D</span>
+                  <span class="av-circle amber" title="Waiting">W</span>
+                  <span class="av-pill" id="featStorageBadge">0 meja</span>
+                </div>
+              </div>
+            </div>
+          </article>
 
-<div class="modal" id="cropModal"><div class="box"><div class="topline"><h2>✂️ Crop Sketch</h2><button class="bad small" onclick="closeCropModal(false)">Batal</button></div><div class="muted">Geser gambar untuk atur posisi, gunakan slider / pinch untuk zoom. Area di dalam kotak yang akan disimpan.</div><div class="crop-viewport" id="cropViewport"><img id="cropImage" alt="Crop"/><div class="crop-grid"></div></div><div class="crop-zoom-row"><span>➖</span><input type="range" id="cropZoom" min="100" max="400" value="100" oninput="setCropZoom(this.value)"/><span>➕</span></div><div class="actions"><button class="good" onclick="applyCrop()">✔ Pakai Hasil Crop</button><button onclick="resetCrop()">Reset</button><button class="bad" onclick="closeCropModal(false)">Batal</button></div></div></div>
-<section class="page hidden" id="page-templateList"><div class="card"><div class="topline"><h2>List Semua Template</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Cari kombinasi</label><input id="templateSearch" oninput="renderTemplatesDebounced()" placeholder="Buyer, Style/KP, Part, Storage, Akrilik, ID"/></div><div><label>Status / Sumber</label><select id="templateStatusFilter" onchange="renderTemplates()"><option value="">Semua</option><option value="WAITING_DISTRIBUTION">Menunggu Distribusi</option><option value="DISTRIBUTED">Sudah Distribusi</option><option value="OUT">Keluar</option><option value="LEFTOVER">♻️ Dari Sisa Akrilik Template Lain</option><option value="NEW_SHEET">🧱 Dari Stok Akrilik Baru</option></select></div></div><div id="templateListBox"></div></div></section>
-<section class="page hidden" id="page-distribution"><div class="card"><div class="topline"><div><h2>Distribusi Template Jadi</h2><div class="muted">Pilih 1 atau banyak template waiting, lalu atur split part (nama, size, qty) dan storage tujuan. Anti-duplikat aktif otomatis.</div></div><div style="display:flex;gap:6px;align-items:center"><span class="selected-counter"><span id="distCount">0</span> waiting</span><button class="small" onclick="showPage('home')">← Home</button></div></div><div class="grid"><div><label>Filter Buyer</label><select id="distBuyerFilter" onchange="onDistBuyerFilterChange()"><option value="">Semua Buyer</option></select></div><div><label>Filter Style / KP</label><select id="distStyleFilter" onchange="renderDistribution()"><option value="">Semua Style / KP</option></select></div><div><label>Cari Part / Size / ID</label><input id="distSearch" oninput="renderDistributionDebounced()" placeholder="Contoh: FRONT BODY, M, TPL-..."/></div></div><div class="actions"><button class="small" type="button" onclick="selectAllFilteredDistribution(true)">Pilih Semua Tampil</button><button class="small" type="button" onclick="selectAllFilteredDistribution(false)">Kosongkan Pilihan</button><button class="small" type="button" onclick="resetDistributionFilter()">Reset Filter</button><button class="small" type="button" onclick="syncNowManual()">🔄 Sync</button></div><div id="distTemplateList" style="margin-top:10px"></div></div><div class="card hidden" id="distSplitPanel"><div class="topline"><div><h3>✂️ Pengaturan Split Distribution (Part · Size · Qty)</h3><div class="muted">Centang part dan atur qty yang akan dipindahkan sekarang. Sisa qty/part tetap berstatus WAITING_DISTRIBUTION.</div></div><span class="selected-counter"><span id="distSelectedCount">0</span> dipilih</span></div><div id="distSplitBody"></div><div class="row"><div><label>Tujuan Meja / Storage</label><select id="distStorage" onchange="renderDistributionSummary()"></select></div><div class="actions" style="align-self:end"><input id="distScanCode" class="hidden" value=""/><button class="good" type="button" onclick="scanBarcode('distScanCode','setDistStorageScanned')">📷 Scan QR Storage</button></div></div><div class="hidden" id="distReader"></div><div id="distSummary"></div><label>Catatan</label><textarea id="distNote" placeholder="Opsional (otomatis dilengkapi rincian split part/size/qty)"></textarea><div class="actions"><button class="good" id="btnDistributeSubmit" type="button" onclick="distributeTemplate()">📦 Distribusikan</button><button type="button" onclick="selectAllFilteredDistribution(false)">Batal Pilihan</button></div></div></section>
-<section class="page hidden" id="page-storage"><div class="card"><div class="topline"><h2>Scan / Cek Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Kode QR Storage</label><input id="scanStorageCode" placeholder="Contoh: CNC-MEJA-01"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('scanStorageCode','openScannedStorage')">Scan QR</button><button onclick="openScannedStorage()">Buka</button></div></div><div class="hidden" id="reader"></div><div class="scan-status">Scan QR storage atau klik salah satu kartu storage di bawah untuk memeriksa isi meja.</div></div><div class="card"><label>Cari Storage</label><input class="searchbar" id="storageSearch" oninput="renderStorage()" placeholder="Cari meja/storage"/><div class="grid" id="storageGrid"></div></div></section>
-<section class="page hidden" id="page-movement"><div class="card"><div class="topline"><h2>Movement Template</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Scan Storage Asal</label><input id="moveScanCode" placeholder="Scan / isi storage asal"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('moveScanCode','setMoveFromScanned')">Scan</button></div></div><div class="hidden" id="moveReader"></div><label>Dari Storage</label><select id="moveStorageFrom" onchange="selectedMoveTemplateId='';renderMoveTemplates()"></select><label>Pilih Template</label><div id="moveTemplateList"></div><div class="row"><div><label>Jenis Movement</label><select id="moveType"><option value="TRANSFER">Transfer antar storage</option><option value="REPAIR">Repair</option><option value="RETURN">Return</option><option value="OUT">Keluar dari storage</option></select></div><div><label>Ke / Tujuan</label><select id="moveStorageTo"></select></div></div><label>Catatan</label><textarea id="moveNote" placeholder="Opsional"></textarea><div class="actions"><button class="good" onclick="saveMovement()">Simpan Movement</button></div></div></section>
-<section class="page hidden" id="page-master"><div class="card"><div class="topline"><h2>Master Storage / Setting</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Kode QR Storage</label><input id="storageCode" list="storageSuggest" placeholder="CNC-MEJA-03" onblur="normalizeInputLive(this)"/></div><div><label>Nama Storage</label><input id="storageName" placeholder="Meja CNC 03"/></div></div><label>Area</label><input id="storageArea" placeholder="Area CNC / Storage"/><div class="actions"><button class="good" onclick="addStorage()">Tambah Storage</button><button onclick="syncNowManual()">🔄 Sync Sekarang</button><button onclick="syncNowManual(true)">⬇️ Full Sync Ulang</button><button class="warn" onclick="showPage('importExisting')">Import Lapangan</button><button onclick="showPage('printqr')">Print QR</button><button onclick="showPage('userManagement')">User Management</button><button type="button" onclick="openServerSettingsModal()">⚙️ Pengaturan Server</button><button type="button" onclick="openOutboxModal()">🧾 Antrean Sync</button></div><h3>List Storage</h3><div id="storageList"></div></div><div class="card"><h3>💾 Backup &amp; Restore Lokal (IndexedDB)</h3><div class="muted">Data lokal tersimpan di perangkat. Gunakan Export/Import JSON atau Auto-Backup ke folder (PC) untuk mencegah kehilangan data jika cache browser dibersihkan.</div><div class="actions"><button class="good" type="button" onclick="exportBackupFile()">📤 Export Backup JSON</button><button type="button" onclick="$('importBackupFile').click()">📥 Import Backup JSON</button><input id="importBackupFile" type="file" accept=".json,application/json" class="hidden" onchange="onImportBackupSelected(this)"/></div><div id="autoBackupBox" class="scan-status" style="margin-top:10px">Memeriksa status auto-backup...</div><div class="actions" id="autoBackupActions"><button type="button" onclick="setupAutoBackupFolder()">📁 Pilih Folder Auto-Backup (PC)</button><button type="button" onclick="runAutoBackupNow()">💾 Backup ke Folder Sekarang</button><button class="bad small" type="button" onclick="disableAutoBackupFolderUI()">Matikan Auto-Backup</button></div></div></section>
-<section class="page hidden" id="page-userManagement"><div class="card"><div class="topline"><h2>User Management</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="scan-status">Manajemen akun membutuhkan koneksi online (khusus super_admin).</div><div class="row"><div><label>Username</label><input id="newUsername" placeholder="operator01"/></div><div><label>Password</label><input id="newPassword" type="password" placeholder="Minimal 10 karakter"/></div></div><div class="row"><div><label>Nama</label><input id="newName" placeholder="Nama user"/></div><div><label>Role</label><select id="newRole"><option value="operator">operator</option><option value="admin">admin</option><option value="super_admin">super_admin</option></select></div></div><div class="actions"><button class="good" onclick="addUser()">Tambah User</button><button onclick="loadUsers()">Refresh User</button></div><div id="userList"></div></div></section>
-<section class="page hidden" id="page-importExisting">
-<div class="card">
-<div class="topline"><h2>Update Template Lapangan per Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div>
-<div class="scan-status">Template sudah ada, bukan bikin duplikat.</div>
-<div class="row"><div><label>Storage yang di-update</label><input id="importMainStorage" list="storageSuggest" oninput="renderImportPreview()" placeholder="Contoh: CNC-MEJA-01"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('importMainStorage','setImportStorageScanned')">Scan Storage</button></div></div>
-<div class="hidden" id="importReader"></div>
-<label>Paste data dari Excel / CSV</label>
-<textarea id="existingImportText" oninput="renderImportPreview()" placeholder="Buyer | Style/KP | Part | Storage | Catatan
+          <!-- Featured Card 2: Kapasitas Storage (Guest) / Stok Akrilik (Auth) -->
+          <article class="feat-card" id="featSecondCard">
+            <div class="feat-top">
+              <div class="feat-art emerald" aria-hidden="true"></div>
+              <div class="feat-info">
+                <div class="feat-meta">
+                  <span id="featRightMeta1">0 Meja Terisi</span>
+                  <span class="sep">|</span>
+                  <span id="featRightMeta2">0 Buyer</span>
+                </div>
+                <h3 id="featRightTitle">Kapasitas Meja &amp; Buyer</h3>
+                <p id="featRightDesc">Ringkasan keterisian meja/storage produksi beserta total buyer aktif saat ini.</p>
+              </div>
+              <span class="status-dot-pill"><span class="status-dot"></span></span>
+            </div>
+
+            <!-- Tray saat Guest -->
+            <div class="feat-tray" id="featGuestTray">
+              <div class="tray-col">
+                <span class="tray-label">Status Meja</span>
+                <div class="seg-nodes">
+                  <span class="seg-node green" title="Storage Terisi"><b id="sumGuestOccupied">0</b></span>
+                  <span class="seg-node slate" title="Storage Kosong"><b id="sumGuestEmpty">0</b></span>
+                </div>
+              </div>
+              <div class="tray-col">
+                <span class="tray-label">Total Buyer</span>
+                <div class="avatar-stack">
+                  <span class="av-circle">B</span>
+                  <span class="av-pill" id="sumGuestBuyers">0 buyer</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Tray saat Login (Stok Akrilik & Sisa Akrilik) -->
+            <div class="feat-tray hidden" id="featAuthTray">
+              <div class="tray-col" id="kpiAcrylicCard" onclick="showPage('acrylic')" style="cursor:pointer">
+                <span class="tray-label">Stok Akrilik (<span id="sumAcrylicSub">0 jenis</span>)</span>
+                <div class="seg-nodes">
+                  <span class="seg-node green"><b id="sumAcrylicAvail">0</b></span>
+                </div>
+              </div>
+              <div class="tray-col" id="kpiLeftoverCard" onclick="openFilteredTemplates('LEFTOVER')" style="cursor:pointer">
+                <span class="tray-label">Hemat Sisa Akrilik</span>
+                <div class="avatar-stack">
+                  <span class="av-circle mint">♻</span>
+                  <span class="av-pill"><b id="sumLeftoverTpl" style="margin-right:3px">0</b> tpl</span>
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Interactive Dashboard Filter & Analytics (Khusus Setelah Login) -->
+        <div class="card hidden" id="homeFilterCard">
+          <div class="topline">
+            <div>
+              <h3>📊 Filter &amp; Analitik Interaktif</h3>
+              <div class="muted">Filter langsung untuk melihat detail isi storage, rincian Buyer/Style, dan sisa bahan baku akrilik.</div>
+            </div>
+            <div class="actions" style="margin-top:0">
+              <button class="small" type="button" onclick="resetHomeFilter()">Reset Filter</button>
+              <button class="small primary" type="button" onclick="showPage('dashboardStorage')">Buka Full View →</button>
+            </div>
+          </div>
+          <div class="grid">
+            <div><label style="margin-top:4px">Buyer</label><select id="homeBuyerFilter" onchange="renderHomeAnalytics()"><option value="">Semua Buyer</option></select></div>
+            <div><label style="margin-top:4px">Style / KP</label><select id="homeStyleFilter" onchange="renderHomeAnalytics()"><option value="">Semua Style / KP</option></select></div>
+            <div><label style="margin-top:4px">Storage</label><select id="homeStorageFilter" onchange="renderHomeAnalytics()"><option value="">Semua Storage</option></select></div>
+            <div><label style="margin-top:4px">Cari Cepat</label><input id="homeQuickSearch" oninput="renderHomeAnalyticsDebounced()" placeholder="Buyer, Style, Part, Akrilik..."/></div>
+          </div>
+        </div>
+
+        <!-- ALL STORAGES GRID + AUTO-SLIDE -->
+        <div class="dash-analytics-grid single-col" id="homeAnalyticsGrid">
+          <div class="storage-section-Wrap">
+            <div class="section-head-row">
+              <div>
+                <h3>Semua Lokasi / Storage</h3>
+                <div class="muted" id="homeStorageSubtitle">Sebaran template &amp; total buyer per meja / storage</div>
+              </div>
+              <div class="storage-section-tools">
+                <input class="storage-search-inline" id="homeGuestStorageSearch" oninput="onHomeGuestSearchInput()" placeholder="Cari storage / area..." aria-label="Cari lokasi atau storage"/>
+                <span class="selected-counter" id="homeStorageCounter">0 lokasi</span>
+              </div>
+            </div>
+            <div id="homeStorageChart"></div>
+            <div id="homeStorageDrilldown" class="drilldown-box hidden"></div>
+          </div>
+
+          <div class="card hidden" id="homeAcrylicCard">
+            <div class="topline">
+              <div><h3>🧱 Ringkasan Stok Akrilik</h3><div class="muted">Pemakaian stok baru vs sisa template lain</div></div>
+              <button class="small primary" type="button" onclick="showPage('acrylic')">Kelola →</button>
+            </div>
+            <div id="homeAcrylicSummary"></div>
+          </div>
+        </div>
+
+        <div class="menu-grid hidden" id="homeMenuGrid">
+          <div class="menu-card" onclick="showPage('acrylic')"><div class="icon">🧱</div><b>Stok Akrilik</b><span>Input ukuran P×L×T &amp; log pemakaian</span></div>
+          <div class="menu-card" onclick="showPage('templateInput')"><div class="icon">➕</div><b>Input Template</b><span>Multi part, bahan akrilik, sketch</span></div>
+          <div class="menu-card" onclick="showPage('distribution')"><div class="icon">📦</div><b>Distribusi</b><span>Split part/size/qty &amp; anti-duplikat</span></div>
+          <div class="menu-card" onclick="showPage('dashboardStorage')"><div class="icon">📊</div><b>Dashboard Storage</b><span>Isi tiap storage + filter master</span></div>
+          <div class="menu-card" onclick="showPage('storage')"><div class="icon">📷</div><b>Scan / Storage</b><span>Cek isi meja via QR</span></div>
+          <div class="menu-card" onclick="showPage('movement')"><div class="icon">🔁</div><b>Movement</b><span>Pindah antar storage / repair</span></div>
+          <div class="menu-card" onclick="showPage('templateList')"><div class="icon">📋</div><b>List Template</b><span>Cari semua template &amp; sketch</span></div>
+          <div class="menu-card" onclick="showPage('templateQrPrint')"><div class="icon">🏷️</div><b>Print QR Template</b><span>A4 &amp; Thermal 58/80 mm + CT</span></div>
+          <div class="menu-card" onclick="showPage('fieldUpdate')"><div class="icon">🧾</div><b>Update Lapangan</b><span>Klik storage → tambah 10+ template</span></div>
+          <div class="menu-card" onclick="showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b><span>Paste Excel / CSV massal</span></div>
+          <div class="menu-card" onclick="showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Backup</b><span>Storage, QR, server, backup JSON</span></div>
+          <div class="menu-card hidden" id="menuUserManagement" onclick="showPage('userManagement')"><div class="icon">👥</div><b>User Management</b><span>Khusus super admin</span></div>
+        </div>
+
+        <div class="card movement-menu-card hidden" id="homeRecentMovementsCard" onclick="showPage('movementHistory')">
+          <div class="topline">
+            <div><h3>🕘 5 Movement Terakhir</h3><div class="muted">Aktivitas terbaru dari database lokal</div></div>
+            <button class="small primary" type="button" onclick="event.stopPropagation();showPage('movementHistory')">Buka History →</button>
+          </div>
+          <div id="recentMovements"></div>
+        </div>
+      </section>
+
+      <!-- === PAGE: STOK AKRILIK === -->
+      <section class="page hidden" id="page-acrylic">
+        <div class="card">
+          <div class="topline">
+            <div>
+              <h2>🧱 Stok &amp; Record Bahan Baku Akrilik</h2>
+              <div class="muted">Catat stok akrilik masuk (Panjang × Lebar × Tebal). Pemakaian di Input Template otomatis mengurangi stok baru, sedangkan sisa template lain tercatat tanpa mengurangi stok baru.</div>
+            </div>
+            <button class="small" onclick="showPage('home')">← Home</button>
+          </div>
+          <div class="grid" style="margin-top:8px">
+            <div class="line-item" style="margin:0"><small>Jenis Ukuran Aktif</small><b id="acrStatTypes" style="font-size:20px">0</b></div>
+            <div class="line-item" style="margin:0"><small>Total Masuk (Lembar)</small><b id="acrStatIn" style="font-size:20px">0</b></div>
+            <div class="line-item" style="margin:0"><small>Terpakai (Lembar)</small><b id="acrStatUsed" style="font-size:20px">0</b></div>
+            <div class="line-item" style="margin:0;border-color:var(--navy-600);background:var(--navy-50)"><small>Sisa Tersedia (Lembar)</small><b id="acrStatAvail" style="font-size:20px;color:var(--navy-800)">0</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="topline">
+            <h3>➕ Input Akrilik Masuk</h3>
+            <span class="badge acrylic" id="acrFormModeBadge">Ukuran sama akan otomatis menambah stok</span>
+          </div>
+          <div class="row-3">
+            <div><label>Panjang</label><input id="acrLength" type="number" step="0.1" min="0.1" placeholder="Contoh: 122"/></div>
+            <div><label>Lebar</label><input id="acrWidth" type="number" step="0.1" min="0.1" placeholder="Contoh: 244"/></div>
+            <div><label>Satuan Ukuran</label><select id="acrUnit"><option value="cm">cm (Sentimeter)</option><option value="mm">mm (Milimeter)</option></select></div>
+          </div>
+          <div class="row-3">
+            <div>
+              <label>Tebal Akrilik (mm)</label>
+              <input id="acrThickness" type="number" step="0.1" min="0.5" placeholder="Contoh: 3"/>
+              <div class="chip-row" style="margin-top:6px">
+                <span class="chip" onclick="setAcrThickness(2)">2 mm</span>
+                <span class="chip" onclick="setAcrThickness(3)">3 mm</span>
+                <span class="chip" onclick="setAcrThickness(4)">4 mm</span>
+                <span class="chip" onclick="setAcrThickness(5)">5 mm</span>
+                <span class="chip" onclick="setAcrThickness(6)">6 mm</span>
+                <span class="chip" onclick="setAcrThickness(8)">8 mm</span>
+                <span class="chip" onclick="setAcrThickness(10)">10 mm</span>
+              </div>
+            </div>
+            <div>
+              <label>Warna / Jenis (opsional)</label>
+              <input id="acrColor" list="acrColorSuggest" placeholder="Contoh: Bening / Putih Susu"/>
+              <datalist id="acrColorSuggest"><option value="BENING"></option><option value="PUTIH SUSU"></option><option value="HITAM"></option><option value="BIRU"></option><option value="MERAH"></option></datalist>
+            </div>
+            <div>
+              <label>Qty Lembar Masuk</label>
+              <input id="acrQty" type="number" step="0.25" min="0.01" value="1" placeholder="Jumlah lembar"/>
+            </div>
+          </div>
+          <label>Catatan / Supplier (opsional)</label>
+          <input id="acrNote" placeholder="Contoh: PO #102 / Supplier A / Gudang Bahan"/>
+          <div class="actions">
+            <button class="good" type="button" onclick="saveAcrylicStockIn()">💾 Simpan Stok Akrilik Masuk</button>
+            <button type="button" onclick="clearAcrylicForm()">Clear</button>
+            <button type="button" onclick="syncNowManual()">🔄 Sync Sekarang</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="topline">
+            <h3>📦 Daftar Stok Akrilik</h3>
+            <div class="chip-row" id="acrFilterChips" style="margin:0">
+              <span class="chip active" data-filter="all" onclick="setAcrylicStockFilter('all',this)">Semua</span>
+              <span class="chip" data-filter="available" onclick="setAcrylicStockFilter('available',this)">Tersedia</span>
+              <span class="chip" data-filter="low" onclick="setAcrylicStockFilter('low',this)">Menipis (≤2)</span>
+              <span class="chip" data-filter="empty" onclick="setAcrylicStockFilter('empty',this)">Habis</span>
+            </div>
+          </div>
+          <input id="acrSearch" oninput="renderAcrylicPage()" placeholder="Cari ukuran, tebal (misal 3mm), warna, catatan..."/>
+          <div id="acrylicStockList" style="margin-top:10px"></div>
+        </div>
+
+        <div class="card">
+          <div class="topline">
+            <h3>🕘 Riwayat Akrilik (Masuk, Pemakaian Baru &amp; Sisa Template)</h3>
+            <div class="chip-row" id="acrLogFilterChips" style="margin:0">
+              <span class="chip active" data-log="ALL" onclick="setAcrylicLogFilter('ALL',this)">Semua</span>
+              <span class="chip" data-log="IN" onclick="setAcrylicLogFilter('IN',this)">Stok Masuk</span>
+              <span class="chip" data-log="NEW_SHEET" onclick="setAcrylicLogFilter('NEW_SHEET',this)">Pakai Baru</span>
+              <span class="chip" data-log="LEFTOVER" onclick="setAcrylicLogFilter('LEFTOVER',this)">Sisa Template</span>
+            </div>
+          </div>
+          <div id="acrylicLogList"></div>
+        </div>
+      </section>
+
+      <section class="page hidden" id="page-movementHistory"><div class="card"><div class="topline"><h2>🕘 5 Movement Terakhir / History</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="muted">Maksimal <b>5 movement terbaru</b> ditampilkan dari database lokal. Filter tetap tersedia; hasilnya dibatasi ke 5 baris.</div><div class="chip-row" id="mhPeriodChips"><span class="chip active" data-days="-1" onclick="setMhPeriod(-1,this)">Semua</span><span class="chip" data-days="7" onclick="setMhPeriod(7,this)">7 Hari</span><span class="chip" data-days="30" onclick="setMhPeriod(30,this)">30 Hari</span><span class="chip" data-days="90" onclick="setMhPeriod(90,this)">3 Bulan</span><span class="chip" data-days="0" onclick="setMhPeriod(0,this)">Custom Tanggal</span></div><div class="row hidden" id="mhCustomDateRow"><div><label>Dari Tanggal</label><input type="date" id="mhFrom"/></div><div><label>Sampai Tanggal</label><input type="date" id="mhTo"/></div></div><div class="row"><div><label>Jenis Movement</label><select id="mhType" onchange="renderMovementHistory()"><option value="">Semua Jenis</option><option value="DISTRIBUTE">Distribusi</option><option value="TRANSFER">Transfer</option><option value="REPAIR">Repair</option><option value="RETURN">Return</option><option value="OUT">Keluar</option><option value="IMPORT_EXISTING">Import Lapangan</option><option value="UPDATE_EXISTING">Update Lapangan</option></select></div><div><label>Storage (asal/tujuan)</label><select id="mhStorage" onchange="renderMovementHistory()"><option value="">Semua Storage</option></select></div></div><label>Cari (buyer / style / user / catatan / ID)</label><input id="mhSearch" oninput="renderMovementHistoryDebounced()" placeholder="Contoh: PUMA, KP-123, operator01..."/><div class="actions"><button class="good" onclick="applyMovementHistoryFilter()">🔍 Terapkan Filter</button><button onclick="resetMovementHistoryFilter()">Reset</button></div><div id="mhInfo" class="scan-status hidden"></div><div id="mhList"></div></div></section>
+      <section class="page hidden" id="page-dashboardStorage"><div class="card"><div class="topline"><h2>Dashboard Isi Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="muted">Menampilkan isi masing-masing storage secara real-time dari database lokal.</div><div class="grid"><div><label>Filter Storage</label><select id="dashStorageFilter" onchange="renderDashboardStorage()"><option value="">Semua Storage</option></select></div><div><label>Filter Buyer</label><select id="dashBuyerFilter" onchange="renderDashboardStorage()"><option value="">Semua Buyer</option></select></div><div><label>Filter Style / KP</label><select id="dashStyleFilter" onchange="renderDashboardStorage()"><option value="">Semua Style / KP</option></select></div><div><label>Filter Part</label><select id="dashPartFilter" onchange="renderDashboardStorage()"><option value="">Semua Part</option></select></div></div><div class="actions"><button onclick="resetDashboardStorageFilter()">Reset Filter</button><button class="good" onclick="syncNowManual()">🔄 Sync Sekarang</button></div><div id="dashboardStorageBox"></div></div></section>
+
+      <section class="page hidden" id="page-templateInput">
+        <div class="card">
+          <div class="topline"><h2>Input Template Baru</h2><button class="small" onclick="showPage('home')">← Home</button></div>
+          <div class="muted">Disimpan ke database lokal dulu (bisa offline) lalu disinkronkan otomatis ke Google Sheets &amp; Drive.</div>
+          <div class="row">
+            <div><label>Buyer</label><input id="buyer" list="buyerSuggest" onblur="normalizeInputLive(this)" placeholder="Ketik / pilih Buyer"/><datalist id="buyerSuggest"></datalist></div>
+            <div><label>Style / KP</label><input id="stylekp" list="styleSuggest" onblur="normalizeInputLive(this)" placeholder="Ketik / pilih Style / KP"/><datalist id="styleSuggest"></datalist></div>
+          </div>
+          <label>Part Template</label><datalist id="partSuggest"></datalist>
+          <div class="part-head"><span>Nama Template / Part</span><span>Size</span><span>Qty</span><span></span></div>
+          <div id="partRows"></div>
+          <div class="actions"><button onclick="addPartRow()" type="button">+ Tambah Part</button></div>
+
+          <!-- BAHAN BAKU AKRILIK -->
+          <div class="acrylic-box">
+            <div class="topline" style="margin-bottom:6px">
+              <div><b>🧱 Bahan Baku Akrilik</b><div class="muted">Pilih apakah template memakai stok akrilik baru atau sisa potongan template lain.</div></div>
+              <button class="small" type="button" onclick="showPage('acrylic')">+ Input Stok Akrilik</button>
+            </div>
+            <div class="acrylic-mode-grid" id="tplAcrylicModeGrid">
+              <div class="acrylic-mode-card active" data-mode="NEW_SHEET" onclick="setTemplateAcrylicMode('NEW_SHEET')">
+                <b>🧱 Pakai Stok Akrilik Baru</b>
+                <small>Otomatis mengurangi stok akrilik tersedia</small>
+              </div>
+              <div class="acrylic-mode-card" data-mode="LEFTOVER" onclick="setTemplateAcrylicMode('LEFTOVER')">
+                <b>♻️ Sisa Akrilik Template Lain</b>
+                <small>Tidak mengurangi stok baru, tetap tercatat</small>
+              </div>
+              <div class="acrylic-mode-card" data-mode="NONE" onclick="setTemplateAcrylicMode('NONE')">
+                <b>➖ Tanpa Catat Akrilik</b>
+                <small>Lewati pencatatan bahan baku akrilik</small>
+              </div>
+            </div>
+
+            <div id="tplAcrylicNewBox">
+              <div class="row">
+                <div>
+                  <label>Pilih Stok Akrilik (Ukuran × Tebal)</label>
+                  <select id="tplAcrylicId" onchange="updateTplAcrylicPreview()"></select>
+                </div>
+                <div>
+                  <label>Qty Lembar Dipakai</label>
+                  <input id="tplAcrylicQty" type="number" step="0.25" min="0.01" value="1" oninput="updateTplAcrylicPreview()"/>
+                  <div class="chip-row" style="margin-top:5px">
+                    <span class="chip" onclick="setTplAcrylicQty(0.25)">0.25 lbr</span>
+                    <span class="chip" onclick="setTplAcrylicQty(0.5)">0.5 lbr</span>
+                    <span class="chip" onclick="setTplAcrylicQty(1)">1 lbr</span>
+                    <span class="chip" onclick="setTplAcrylicQty(2)">2 lbr</span>
+                  </div>
+                </div>
+              </div>
+              <div id="tplAcrylicPreview" class="dist-alert info" style="margin-bottom:0"></div>
+            </div>
+
+            <div id="tplAcrylicLeftoverBox" class="hidden">
+              <label>Cari Template Asal Sisa Akrilik</label>
+              <input id="tplLeftoverSearch" oninput="renderTemplateAcrylicOptions()" placeholder="Ketik Buyer, Style/KP, atau ID template asal..."/>
+              <label>Pilih Template Asal Sisa Akrilik</label>
+              <select id="tplLeftoverSourceId" onchange="updateTplAcrylicPreview()"></select>
+              <label>Keterangan Sisa Akrilik (opsional)</label>
+              <input id="tplLeftoverNote" placeholder="Contoh: Sisa potongan 40×60 cm tebal 3mm"/>
+              <div class="dist-alert good" style="margin-bottom:0">♻️ Pemakaian dari sisa template lain <b>tidak mengurangi stok akrilik baru</b>, namun tetap direkam di riwayat akrilik untuk traceability.</div>
+            </div>
+          </div>
+
+          <label>Upload Sketch</label><input accept="image/*" capture="environment" id="sketch" type="file" onchange="onSketchSelected(this)"/>
+          <div class="paste-zone" id="sketchPasteZone" tabindex="0" onclick="this.focus()" title="Klik area ini lalu tekan CTRL+V"><div class="paste-zone-icon">📋</div><div><b>CTRL+V</b> paste screenshot (Print Screen / Snipping Tool) di sini<br><small class="muted">atau drag &amp; drop file gambar ke area ini · di HP: tekan lama → Tempel</small></div></div>
+          <div class="sketch-preview-box hidden" id="sketchPreviewBox"><img id="sketchPreviewImg" alt="Preview sketch"/><div class="actions" style="justify-content:center"><button class="small warn" type="button" onclick="openSketchCrop()">✂️ Crop / Atur Ulang</button><button class="small bad" type="button" onclick="clearSketch()">Hapus Sketch</button></div><div class="muted" id="sketchPreviewInfo"></div></div>
+          <div class="actions"><button class="good" onclick="saveTemplate()">💾 Simpan Template</button><button onclick="clearTemplateForm()">Clear</button></div>
+        </div>
+      </section>
+
+      <div class="modal" id="cropModal"><div class="box"><div class="topline"><h2>✂️ Crop Sketch</h2><button class="bad small" onclick="closeCropModal(false)">Batal</button></div><div class="muted">Geser gambar untuk atur posisi, gunakan slider / pinch untuk zoom. Area di dalam kotak yang akan disimpan.</div><div class="crop-viewport" id="cropViewport"><img id="cropImage" alt="Crop"/><div class="crop-grid"></div></div><div class="crop-zoom-row"><span>➖</span><input type="range" id="cropZoom" min="100" max="400" value="100" oninput="setCropZoom(this.value)"/><span>➕</span></div><div class="actions"><button class="good" onclick="applyCrop()">✔ Pakai Hasil Crop</button><button onclick="resetCrop()">Reset</button><button class="bad" onclick="closeCropModal(false)">Batal</button></div></div></div>
+      <section class="page hidden" id="page-templateList"><div class="card"><div class="topline"><h2>List Semua Template</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Cari kombinasi</label><input id="templateSearch" oninput="renderTemplatesDebounced()" placeholder="Buyer, Style/KP, Part, Storage, Akrilik, ID"/></div><div><label>Status / Sumber</label><select id="templateStatusFilter" onchange="renderTemplates()"><option value="">Semua</option><option value="WAITING_DISTRIBUTION">Menunggu Distribusi</option><option value="DISTRIBUTED">Sudah Distribusi</option><option value="OUT">Keluar</option><option value="LEFTOVER">♻️ Dari Sisa Akrilik Template Lain</option><option value="NEW_SHEET">🧱 Dari Stok Akrilik Baru</option></select></div></div><div id="templateListBox"></div></div></section>
+      <section class="page hidden" id="page-distribution"><div class="card"><div class="topline"><div><h2>Distribusi Template Jadi</h2><div class="muted">Pilih 1 atau banyak template waiting, lalu atur split part (nama, size, qty) dan storage tujuan. Anti-duplikat aktif otomatis.</div></div><div style="display:flex;gap:6px;align-items:center"><span class="selected-counter"><span id="distCount">0</span> waiting</span><button class="small" onclick="showPage('home')">← Home</button></div></div><div class="grid"><div><label>Filter Buyer</label><select id="distBuyerFilter" onchange="onDistBuyerFilterChange()"><option value="">Semua Buyer</option></select></div><div><label>Filter Style / KP</label><select id="distStyleFilter" onchange="renderDistribution()"><option value="">Semua Style / KP</option></select></div><div><label>Cari Part / Size / ID</label><input id="distSearch" oninput="renderDistributionDebounced()" placeholder="Contoh: FRONT BODY, M, TPL-..."/></div></div><div class="actions"><button class="small" type="button" onclick="selectAllFilteredDistribution(true)">Pilih Semua Tampil</button><button class="small" type="button" onclick="selectAllFilteredDistribution(false)">Kosongkan Pilihan</button><button class="small" type="button" onclick="resetDistributionFilter()">Reset Filter</button><button class="small" type="button" onclick="syncNowManual()">🔄 Sync</button></div><div id="distTemplateList" style="margin-top:10px"></div></div><div class="card hidden" id="distSplitPanel"><div class="topline"><div><h3>✂️ Pengaturan Split Distribution (Part · Size · Qty)</h3><div class="muted">Centang part dan atur qty yang akan dipindahkan sekarang. Sisa qty/part tetap berstatus WAITING_DISTRIBUTION.</div></div><span class="selected-counter"><span id="distSelectedCount">0</span> dipilih</span></div><div id="distSplitBody"></div><div class="row"><div><label>Tujuan Meja / Storage</label><select id="distStorage" onchange="renderDistributionSummary()"></select></div><div class="actions" style="align-self:end"><input id="distScanCode" class="hidden" value=""/><button class="good" type="button" onclick="scanBarcode('distScanCode','setDistStorageScanned')">📷 Scan QR Storage</button></div></div><div class="hidden" id="distReader"></div><div id="distSummary"></div><label>Catatan</label><textarea id="distNote" placeholder="Opsional (otomatis dilengkapi rincian split part/size/qty)"></textarea><div class="actions"><button class="good" id="btnDistributeSubmit" type="button" onclick="distributeTemplate()">📦 Distribusikan</button><button type="button" onclick="selectAllFilteredDistribution(false)">Batal Pilihan</button></div></div></section>
+      <section class="page hidden" id="page-storage"><div class="card"><div class="topline"><h2>Scan / Cek Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Kode QR Storage</label><input id="scanStorageCode" placeholder="Contoh: CNC-MEJA-01"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('scanStorageCode','openScannedStorage')">Scan QR</button><button onclick="openScannedStorage()">Buka</button></div></div><div class="hidden" id="reader"></div><div class="scan-status">Scan QR storage atau klik salah satu kartu storage di bawah untuk memeriksa isi meja.</div></div><div class="card"><label>Cari Storage</label><input class="searchbar" id="storageSearch" oninput="renderStorage()" placeholder="Cari meja/storage"/><div class="grid" id="storageGrid"></div></div></section>
+      <section class="page hidden" id="page-movement"><div class="card"><div class="topline"><h2>Movement Template</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Scan Storage Asal</label><input id="moveScanCode" placeholder="Scan / isi storage asal"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('moveScanCode','setMoveFromScanned')">Scan</button></div></div><div class="hidden" id="moveReader"></div><label>Dari Storage</label><select id="moveStorageFrom" onchange="selectedMoveTemplateId='';renderMoveTemplates()"></select><label>Pilih Template</label><div id="moveTemplateList"></div><div class="row"><div><label>Jenis Movement</label><select id="moveType"><option value="TRANSFER">Transfer antar storage</option><option value="REPAIR">Repair</option><option value="RETURN">Return</option><option value="OUT">Keluar dari storage</option></select></div><div><label>Ke / Tujuan</label><select id="moveStorageTo"></select></div></div><label>Catatan</label><textarea id="moveNote" placeholder="Opsional"></textarea><div class="actions"><button class="good" onclick="saveMovement()">Simpan Movement</button></div></div></section>
+      <section class="page hidden" id="page-master"><div class="card"><div class="topline"><h2>Master Storage / Setting</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="row"><div><label>Kode QR Storage</label><input id="storageCode" list="storageSuggest" placeholder="CNC-MEJA-03" onblur="normalizeInputLive(this)"/></div><div><label>Nama Storage</label><input id="storageName" placeholder="Meja CNC 03"/></div></div><label>Area</label><input id="storageArea" placeholder="Area CNC / Storage"/><div class="actions"><button class="good" onclick="addStorage()">Tambah Storage</button><button onclick="syncNowManual()">🔄 Sync Sekarang</button><button onclick="syncNowManual(true)">⬇️ Full Sync Ulang</button><button class="warn" onclick="showPage('importExisting')">Import Lapangan</button><button onclick="showPage('printqr')">Print QR</button><button onclick="showPage('userManagement')">User Management</button><button type="button" onclick="openServerSettingsModal()">⚙️ Pengaturan Server</button><button type="button" onclick="openOutboxModal()">🧾 Antrean Sync</button></div><h3>List Storage</h3><div id="storageList"></div></div><div class="card"><h3>💾 Backup &amp; Restore Lokal (IndexedDB)</h3><div class="muted">Data lokal tersimpan di perangkat. Gunakan Export/Import JSON atau Auto-Backup ke folder (PC) untuk mencegah kehilangan data jika cache browser dibersihkan.</div><div class="actions"><button class="good" type="button" onclick="exportBackupFile()">📤 Export Backup JSON</button><button type="button" onclick="$('importBackupFile').click()">📥 Import Backup JSON</button><input id="importBackupFile" type="file" accept=".json,application/json" class="hidden" onchange="onImportBackupSelected(this)"/></div><div id="autoBackupBox" class="scan-status" style="margin-top:10px">Memeriksa status auto-backup...</div><div class="actions" id="autoBackupActions"><button type="button" onclick="setupAutoBackupFolder()">📁 Pilih Folder Auto-Backup (PC)</button><button type="button" onclick="runAutoBackupNow()">💾 Backup ke Folder Sekarang</button><button class="bad small" type="button" onclick="disableAutoBackupFolderUI()">Matikan Auto-Backup</button></div></div></section>
+      <section class="page hidden" id="page-userManagement"><div class="card"><div class="topline"><h2>User Management</h2><button class="small" onclick="showPage('home')">← Home</button></div><div class="scan-status">Manajemen akun membutuhkan koneksi online (khusus super_admin).</div><div class="row"><div><label>Username</label><input id="newUsername" placeholder="operator01"/></div><div><label>Password</label><input id="newPassword" type="password" placeholder="Minimal 10 karakter"/></div></div><div class="row"><div><label>Nama</label><input id="newName" placeholder="Nama user"/></div><div><label>Role</label><select id="newRole"><option value="operator">operator</option><option value="admin">admin</option><option value="super_admin">super_admin</option></select></div></div><div class="actions"><button class="good" onclick="addUser()">Tambah User</button><button onclick="loadUsers()">Refresh User</button></div><div id="userList"></div></div></section>
+      <section class="page hidden" id="page-importExisting">
+      <div class="card">
+      <div class="topline"><h2>Update Template Lapangan per Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div>
+      <div class="scan-status">Template sudah ada, bukan bikin duplikat.</div>
+      <div class="row"><div><label>Storage yang di-update</label><input id="importMainStorage" list="storageSuggest" oninput="renderImportPreview()" placeholder="Contoh: CNC-MEJA-01"/></div><div class="actions" style="align-self:end"><button class="good" onclick="scanBarcode('importMainStorage','setImportStorageScanned')">Scan Storage</button></div></div>
+      <div class="hidden" id="importReader"></div>
+      <label>Paste data dari Excel / CSV</label>
+      <textarea id="existingImportText" oninput="renderImportPreview()" placeholder="Buyer | Style/KP | Part | Storage | Catatan
 PUMA | KP-123 | FRONT BODY, BACK BODY | CNC-MEJA-01 | existing lapangan
 ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
-<div class="muted">Kolom Storage boleh dikosongkan kalau sudah isi Storage di atas. Contoh 4 kolom juga bisa: Buyer | Style/KP | Part | Catatan.</div>
-<label><input checked="" id="importForceStorage" type="checkbox" onchange="renderImportPreview()"/> Pakai Storage di atas untuk semua baris</label>
-<label><input checked="" id="importCreateStorage" type="checkbox"/> Buat master storage otomatis jika kode storage belum ada</label>
-<div class="actions"><button class="good" onclick="importExistingTemplates()">Update Storage ke Spreadsheet</button><button onclick="document.getElementById('existingImportText').value='';renderImportPreview()">Clear Data</button><button onclick="showPage('storage')">Cek Storage</button><button onclick="showPage('templateList')">Lihat List</button></div>
-<div id="importPreview"></div>
-</div>
-</section>
-<section class="page hidden" id="page-fieldUpdate">
-<div class="card">
-<div class="topline"><h2>Update Template Lapangan per Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div>
-<div class="scan-status">Alur cepat: user pilih/klik storage → klik tambah template → isi 1 atau lebih dari 10 template → upload 1x.</div>
-<div class="row"><div><label>Cari Storage</label><input id="fieldStorageSearch" oninput="renderFieldUpdateStorageList()" placeholder="Cari kode/nama/area storage"/></div><div><label>Storage terpilih</label><input id="fieldSelectedStorage" readonly placeholder="Belum pilih storage"/></div></div>
-<div class="actions"><button onclick="syncNowManual()">🔄 Sync Storage</button></div>
-<div class="grid" id="fieldStorageGrid"></div>
-</div>
-<div class="card hidden" id="fieldTemplateFormCard">
-<div class="topline"><div><h3>Tambah Template ke Storage</h3><div class="muted" id="fieldStorageTitle">-</div></div><span class="selected-counter"><span id="fieldRowCount">0</span> baris</span></div>
-<div id="fieldTemplateRows"></div>
-<div class="actions"><button onclick="addFieldTemplateRow()">+ Tambah 1 Template</button><button onclick="addFieldTemplateRows(10)">+ Tambah 10 Baris</button><button onclick="clearFieldTemplateRows()">Clear Baris</button><button class="good" onclick="saveFieldStorageTemplates()">Simpan ke Storage</button></div>
-<div class="muted">Kolom Part bisa isi banyak part pakai koma. Contoh: FRONT BODY, BACK BODY x2.</div>
-<div id="fieldUploadPreview"></div>
-</div>
-</section>
-<section class="page hidden" id="page-printqr"><div class="card no-print"><div class="topline"><h2>Print QR Storage</h2><span class="selected-counter"><span id="qrSelectedCount">0</span> dipilih</span></div><div class="actions"><button onclick="selectAllQR(true)">Pilih Semua</button><button onclick="selectAllQR(false)">Clear</button><select id="qrPerPage" style="width:auto;min-width:110px"><option value="4">4 / A4</option><option selected="" value="8">8 / A4</option><option value="12">12 / A4</option></select><button class="good" onclick="printQR()">🖨️ Print / Simpan PDF</button><button onclick="shareQRWhatsApp()">Share WA</button><button onclick="buildPrintQR()">Preview QR</button><button onclick="showPage('master')">Kembali</button></div><div class="qr-select-panel" id="qrSelection"></div></div><div class="qr-print-area" id="qrPrintArea"></div></section>
-<section class="page hidden" id="page-templateQrPrint"><div class="card no-print"><div class="topline"><div><h2>Print QR Template</h2><div class="muted">QR berisi ID template. CT diisi untuk setiap label saat cetak dan tidak disimpan ke database.</div></div><span class="selected-counter"><span id="templateQrSelectedCount">0</span> dipilih</span></div><label>Cari Buyer / Style / KP / proses</label><input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, atau Part"/><div class="actions"><button onclick="selectAllTemplateQR(true)">Pilih semua hasil</button><button onclick="selectAllTemplateQR(false)">Kosongkan</button><select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px"><option value="A4">Kertas A4</option><option value="58">Thermal 58 mm</option><option value="80">Thermal 80 mm</option></select><button class="good" onclick="printTemplateQR()">🖨️ Cetak / Simpan PDF</button><button onclick="showPage('home')">Kembali</button></div><div id="templateQrSelection" class="qr-select-panel"></div></div><div id="templateQrPrintArea" class="template-qr-print-area"></div></section>
-<div class="spacer-bottom"></div>
-</main>
+      <div class="muted">Kolom Storage boleh dikosongkan kalau sudah isi Storage di atas. Contoh 4 kolom juga bisa: Buyer | Style/KP | Part | Catatan.</div>
+      <label><input checked="" id="importForceStorage" type="checkbox" onchange="renderImportPreview()"/> Pakai Storage di atas untuk semua baris</label>
+      <label><input checked="" id="importCreateStorage" type="checkbox"/> Buat master storage otomatis jika kode storage belum ada</label>
+      <div class="actions"><button class="good" onclick="importExistingTemplates()">Update Storage ke Spreadsheet</button><button onclick="document.getElementById('existingImportText').value='';renderImportPreview()">Clear Data</button><button onclick="showPage('storage')">Cek Storage</button><button onclick="showPage('templateList')">Lihat List</button></div>
+      <div id="importPreview"></div>
+      </div>
+      </section>
+      <section class="page hidden" id="page-fieldUpdate">
+      <div class="card">
+      <div class="topline"><h2>Update Template Lapangan per Storage</h2><button class="small" onclick="showPage('home')">← Home</button></div>
+      <div class="scan-status">Alur cepat: user pilih/klik storage → klik tambah template → isi 1 atau lebih dari 10 template → upload 1x.</div>
+      <div class="row"><div><label>Cari Storage</label><input id="fieldStorageSearch" oninput="renderFieldUpdateStorageList()" placeholder="Cari kode/nama/area storage"/></div><div><label>Storage terpilih</label><input id="fieldSelectedStorage" readonly placeholder="Belum pilih storage"/></div></div>
+      <div class="actions"><button onclick="syncNowManual()">🔄 Sync Storage</button></div>
+      <div class="grid" id="fieldStorageGrid"></div>
+      </div>
+      <div class="card hidden" id="fieldTemplateFormCard">
+      <div class="topline"><div><h3>Tambah Template ke Storage</h3><div class="muted" id="fieldStorageTitle">-</div></div><span class="selected-counter"><span id="fieldRowCount">0</span> baris</span></div>
+      <div id="fieldTemplateRows"></div>
+      <div class="actions"><button onclick="addFieldTemplateRow()">+ Tambah 1 Template</button><button onclick="addFieldTemplateRows(10)">+ Tambah 10 Baris</button><button onclick="clearFieldTemplateRows()">Clear Baris</button><button class="good" onclick="saveFieldStorageTemplates()">Simpan ke Storage</button></div>
+      <div class="muted">Kolom Part bisa isi banyak part pakai koma. Contoh: FRONT BODY, BACK BODY x2.</div>
+      <div id="fieldUploadPreview"></div>
+      </div>
+      </section>
+      <section class="page hidden" id="page-printqr"><div class="card no-print"><div class="topline"><h2>Print QR Storage</h2><span class="selected-counter"><span id="qrSelectedCount">0</span> dipilih</span></div><div class="actions"><button onclick="selectAllQR(true)">Pilih Semua</button><button onclick="selectAllQR(false)">Clear</button><select id="qrPerPage" style="width:auto;min-width:110px"><option value="4">4 / A4</option><option selected="" value="8">8 / A4</option><option value="12">12 / A4</option></select><button class="good" onclick="printQR()">🖨️ Print / Simpan PDF</button><button onclick="shareQRWhatsApp()">Share WA</button><button onclick="buildPrintQR()">Preview QR</button><button onclick="showPage('master')">Kembali</button></div><div class="qr-select-panel" id="qrSelection"></div></div><div class="qr-print-area" id="qrPrintArea"></div></section>
+      <section class="page hidden" id="page-templateQrPrint"><div class="card no-print"><div class="topline"><div><h2>Print QR Template</h2><div class="muted">QR berisi ID template. CT diisi untuk setiap label saat cetak dan tidak disimpan ke database.</div></div><span class="selected-counter"><span id="templateQrSelectedCount">0</span> dipilih</span></div><label>Cari Buyer / Style / KP / proses</label><input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, atau Part"/><div class="actions"><button onclick="selectAllTemplateQR(true)">Pilih semua hasil</button><button onclick="selectAllTemplateQR(false)">Kosongkan</button><select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px"><option value="A4">Kertas A4</option><option value="58">Thermal 58 mm</option><option value="80">Thermal 80 mm</option></select><button class="good" onclick="printTemplateQR()">🖨️ Cetak / Simpan PDF</button><button onclick="showPage('home')">Kembali</button></div><div id="templateQrSelection" class="qr-select-panel"></div></div><div id="templateQrPrintArea" class="template-qr-print-area"></div></section>
+      <div class="spacer-bottom"></div>
+    </main>
+  </div>
 </div>
 
+<!-- COMPACT MOBILE BOTTOM DOCK WITH MORPH INDICATOR -->
 <nav class="bottom-nav hidden no-print" id="bottomNav" aria-label="Navigasi Mobile">
-  <button type="button" data-page="home" class="active" onclick="showPage('home')">🏠 Home</button>
-  <button type="button" data-page="templateInput" onclick="showPage('templateInput')">➕ Input</button>
-  <button type="button" data-page="distribution" onclick="showPage('distribution')">📦 Dist</button>
-  <button type="button" data-page="acrylic" onclick="showPage('acrylic')">🧱 Akrilik</button>
-  <button type="button" data-page="storage" onclick="showPage('storage')">📷 Scan</button>
-  <button type="button" onclick="openMoreMenuModal()">☰ Menu</button>
+  <div class="bottom-nav-morph" id="bottomNavMorphPill" aria-hidden="true"></div>
+  <button type="button" data-page="home" class="active" onclick="showPage('home')">
+    <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/></svg>
+    <span>Home</span>
+  </button>
+  <button type="button" data-page="templateInput" onclick="showPage('templateInput')">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8v8M8 12h8"/></svg>
+    <span>Input</span>
+  </button>
+  <button type="button" data-page="distribution" onclick="showPage('distribution')">
+    <svg viewBox="0 0 24 24"><path d="M21 8.5 12 3 3 8.5v7L12 21l9-5.5v-7Z"/><path d="M3.3 8.7 12 14l8.7-5.3M12 21v-7"/></svg>
+    <span>Dist</span>
+  </button>
+  <button type="button" data-page="acrylic" onclick="showPage('acrylic')">
+    <svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg>
+    <span>Akrilik</span>
+  </button>
+  <button type="button" data-page="storage" onclick="showPage('storage')">
+    <svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M18 4h2a1 1 0 0 1 1 1v2M21 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg>
+    <span>Scan</span>
+  </button>
+  <button type="button" onclick="openMoreMenuModal()">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+    <span>Menu</span>
+  </button>
 </nav>
 
 <datalist id="storageSuggest"></datalist>
 
-<!-- POP-UP LOGIN MODAL -->
+<!-- REFERENCE 2 SOFT-3D NEUMORPHIC / GLASS BLUE LOGIN MODAL -->
 <div class="modal login-modal" id="loginModal" onclick="if(event.target===this)closeLoginModal()">
   <div class="box" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
-    <div class="login-modal-head">
-      <div>
-        <h2 id="loginModalTitle">🔐 Login CNC Tracker</h2>
-        <small style="color:rgba(226,236,252,.85)">Token perangkat aktif 30 hari (tetap jalan saat offline)</small>
-      </div>
-      <button class="small" type="button" onclick="closeLoginModal()">✕</button>
+    <div class="login-orb orb-tl" aria-hidden="true"></div>
+    <div class="login-orb orb-mr" aria-hidden="true"></div>
+    <div class="login-orb orb-br" aria-hidden="true"></div>
+
+    <button class="login-close-sq" type="button" onclick="closeLoginModal()" aria-label="Tutup Login">✕</button>
+
+    <!-- 3D Glossy Ribbon Emblem (Reference 2) -->
+    <div class="login-emblem-wrap" aria-hidden="true">
+      <svg viewBox="0 0 64 64" fill="none">
+        <defs>
+          <linearGradient id="ribDark" x1="16" y1="26" x2="34" y2="56" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#1E64FF"/>
+            <stop offset="1" stop-color="#0A2E8C"/>
+          </linearGradient>
+          <linearGradient id="ribMid" x1="22" y1="16" x2="44" y2="48" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#60B2FF"/>
+            <stop offset="1" stop-color="#1860F2"/>
+          </linearGradient>
+          <linearGradient id="ribLight" x1="30" y1="8" x2="50" y2="36" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#FFFFFF"/>
+            <stop offset="1" stop-color="#C7DCFF"/>
+          </linearGradient>
+        </defs>
+        <path d="M21 26c-5 6-2 13 4 17 5 3.5 7 7.5 5 13 8-4 11-12 6-18-5-5.5-10-6.5-15-12Z" fill="url(#ribDark)"/>
+        <path d="M28 16c-6 7-2 14 5 19 6 4 8 8 6 14 9-5 12-13 6-20-5-6-11-7-17-13Z" fill="url(#ribMid)"/>
+        <path d="M35 8c-6 7-2 14 5 18.5 5.5 3.5 7.5 7.5 6 13 8.5-4.5 11-12.5 5.5-19C47 15 41 14 35 8Z" fill="url(#ribLight)"/>
+      </svg>
     </div>
+
+    <div class="login-hero-text">
+      <h2 id="loginModalTitle">Welcome Back</h2>
+      <p>Sign in to continue</p>
+    </div>
+
     <div id="loginReasonBox" class="dist-alert info hidden"></div>
-    <label>Username</label>
-    <input id="loginUser" value="" autocomplete="username" placeholder="Masukkan username"/>
-    <label>Password</label>
-    <input id="loginPass" type="password" value="" autocomplete="current-password" placeholder="Masukkan password" onkeydown="if(event.key==='Enter')login()"/>
-    <div class="actions">
-      <button class="good" type="button" onclick="login()" style="flex:1">Masuk</button>
-      <button id="btnPingCloud" type="button" onclick="testConnection()">Tes Koneksi</button>
-      <button type="button" onclick="openServerSettingsModal()">⚙️ Server</button>
+
+    <div class="neo-field">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+      <input id="loginUser" value="" autocomplete="username" placeholder="Username" aria-label="Username"/>
     </div>
+
+    <div class="neo-field">
+      <svg viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1"/></svg>
+      <input id="loginPass" type="password" value="" autocomplete="current-password" placeholder="Password" aria-label="Password" onkeydown="if(event.key==='Enter')login()"/>
+      <button class="neo-eye-btn" type="button" onclick="toggleLoginPassVisibility()" title="Tampilkan / Sembunyikan Password" aria-label="Tampilkan Password">
+        <svg id="loginEyeIcon" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+
+    <div class="login-meta-row">
+      <span class="login-remember"><span class="login-remember-check">✓</span> Sesi Offline 30 Hari</span>
+      <button class="login-link-btn" type="button" onclick="openServerSettingsModal()">Pengaturan Server</button>
+    </div>
+
+    <button class="btn-neo-login" type="button" onclick="login()">
+      <span>Login</span>
+      <span class="login-arrow-circle" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </button>
+
+    <div class="login-divider">Koneksi Cloud</div>
+    <div class="login-sub-tools">
+      <button class="neo-sq-btn" id="btnPingCloud" type="button" onclick="testConnection()">🔌 Tes Koneksi Apps Script</button>
+    </div>
+
     <div class="scan-status" id="loginStatus"></div>
+    <div class="login-foot-tagline">OFFLINE-FIRST • SYNC SHEETS • CNC TRACKER</div>
   </div>
 </div>
 

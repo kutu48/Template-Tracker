@@ -23,31 +23,105 @@ let syncUiState = { online: true, syncing: false, pendingCount: 0, errorCount: 0
    - data-screen : xs / sm / md / lg / xl     (kelas ukuran layar -> skala font/form/menu via CSS vars)
    - data-touch  : 1 / 0                      (layar sentuh -> kontrol lebih tinggi) */
 function detectDevice(){
-  const w = window.innerWidth;
+  const w = Number(window.innerWidth || 1280);
+  const h = Number(window.innerHeight || 800);
   const coarse = window.matchMedia?.("(pointer:coarse)")?.matches;
   const dpr = window.devicePixelRatio || 1;
 
   let device = "desktop";
-  if(w <= 700 || (coarse && w <= 820)) device = "mobile";
+  if(w <= 760 || (coarse && w <= 860)) device = "mobile";
   else if(w <= 1100) device = "tablet";
 
   let screen = "md";
   if(w <= 380) screen = "xs";
-  else if(w <= 700) screen = "sm";
+  else if(w <= 760) screen = "sm";
   else if(w <= 1100) screen = "md";
   else if(w <= 1500) screen = "lg";
   else screen = "xl";
   if(device === "mobile" && dpr >= 2.5 && screen === "xs") screen = "sm";
 
+  const compactNav = (device === "mobile" || w <= 760 || h <= 520) ? "1" : "0";
   const b = document.body;
-  b.dataset.device = device;
-  b.dataset.screen = screen;
-  b.dataset.touch = coarse ? "1" : "0";
+  if(b && b.dataset){
+    b.dataset.device = device;
+    b.dataset.screen = screen;
+    b.dataset.touch = coarse ? "1" : "0";
+    b.dataset.compactNav = compactNav;
+    b.dataset.nativeApk = (window.Android || window.Capacitor) ? "1" : "0";
+  }
+  syncNavMorphPills();
   return device;
 }
-window.addEventListener("resize", debounceRaw(detectDevice, 200));
+window.addEventListener("resize", debounceRaw(detectDevice, 160));
 window.addEventListener("orientationchange", ()=>setTimeout(detectDevice, 120));
 function debounceRaw(fn, wait){ let t; return (...a)=>{clearTimeout(t); t=setTimeout(()=>fn(...a),wait)}; }
+
+/* ================= MORPH TRANSITION ENGINE (ORIGIN, NAV PILL & VIEW TRANSITION) ================= */
+function applyModalMorphOrigin(modalEl, triggerEl){
+  if(!modalEl || !modalEl.style || typeof modalEl.style.setProperty !== "function") return;
+  const src = (triggerEl && typeof triggerEl.getBoundingClientRect === "function")
+    ? triggerEl
+    : (document.activeElement && typeof document.activeElement.getBoundingClientRect === "function" && document.activeElement !== document.body ? document.activeElement : null);
+  if(src){
+    const r = src.getBoundingClientRect();
+    if(r && (r.width > 0 || r.height > 0)){
+      const cx = (Number(window.innerWidth || 1280)) / 2;
+      const cy = (Number(window.innerHeight || 800)) / 2;
+      const dx = Math.round((r.left + r.width / 2) - cx);
+      const dy = Math.round((r.top + r.height / 2) - cy);
+      modalEl.style.setProperty("--morph-x", `${dx}px`);
+      modalEl.style.setProperty("--morph-y", `${dy}px`);
+      return;
+    }
+  }
+  modalEl.style.setProperty("--morph-x", "0px");
+  modalEl.style.setProperty("--morph-y", "18px");
+}
+
+function syncNavMorphPills(){
+  const sideNav = $("sideNav");
+  const sidePill = $("sideNavMorphPill");
+  if(sideNav && sidePill && !sideNav.classList.contains("hidden")){
+    const activeBtn = sideNav.querySelector?.("button.active");
+    const ic = activeBtn?.querySelector?.(".sn-ic");
+    if(activeBtn && ic && typeof activeBtn.offsetTop === "number" && activeBtn.offsetHeight > 0){
+      const y = activeBtn.offsetTop + ic.offsetTop - 2;
+      sidePill.style.transform = `translateY(${y}px)`;
+      sidePill.style.opacity = "1";
+      sideNav.classList.add("morph-ready");
+    }
+  }
+  const bottomNav = $("bottomNav");
+  const bottomPill = $("bottomNavMorphPill");
+  if(bottomNav && bottomPill && !bottomNav.classList.contains("hidden")){
+    const activeBtn = bottomNav.querySelector?.("button.active");
+    if(activeBtn && typeof activeBtn.offsetLeft === "number" && activeBtn.offsetWidth > 0){
+      bottomPill.style.width = `${activeBtn.offsetWidth}px`;
+      bottomPill.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      bottomPill.style.opacity = "1";
+    }
+  }
+}
+
+function triggerPageMorph(pageEl){
+  if(!pageEl || !pageEl.classList) return;
+  pageEl.classList.remove("morph-enter");
+  void pageEl.offsetWidth;
+  pageEl.classList.add("morph-enter");
+}
+
+function toggleLoginPassVisibility(){
+  const inp = $("loginPass");
+  const icon = $("loginEyeIcon");
+  if(!inp) return;
+  const show = inp.type === "password";
+  inp.type = show ? "text" : "password";
+  if(icon){
+    icon.innerHTML = show
+      ? `<path d="M17.9 17.9A10.1 10.1 0 0 1 12 20c-6.5 0-10-8-10-8a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A9.1 9.1 0 0 1 12 4c6.5 0 10 8 10 8a18.5 18.5 0 0 1-2.2 3.2"/><path d="m3 3 18 18"/>`
+      : `<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>`;
+  }
+}
 
 function $(id){ return document.getElementById(id); }
 function esc(v){return String(v ?? "").replace(/[&<>'"]/g, m=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[m]));}
@@ -131,6 +205,7 @@ function openCustomDialog(opts={}){
     btnOk.textContent = opts.okText || "OK";
     btnOk.className = opts.danger ? "bad" : "good";
   }
+  applyModalMorphOrigin(m);
   m.style.display = "flex";
   document.body.style.overflow = "hidden";
   setTimeout(()=>{
@@ -305,7 +380,7 @@ function updateSyncIndicator(st){
   const net = $("syncNetBadge");
   if(net){
     net.className = "sync-pill " + (syncUiState.online ? "online" : "offline");
-    net.textContent = syncUiState.syncing ? "🔄 Menyinkronkan..." : (syncUiState.online ? "🟢 Online" : "🔴 Offline");
+    net.textContent = syncUiState.syncing ? "Sync..." : (syncUiState.online ? "Online" : "Offline");
   }
   const qBadge = $("syncQueueBadge");
   if(qBadge){
@@ -313,13 +388,13 @@ function updateSyncIndicator(st){
       qBadge.classList.add("hidden");
     }else if(syncUiState.errorCount > 0){
       qBadge.className = "sync-pill error";
-      qBadge.textContent = `⚠️ ${syncUiState.errorCount} gagal · ${syncUiState.pendingCount} antre`;
+      qBadge.textContent = `${syncUiState.errorCount} gagal · ${syncUiState.pendingCount}`;
     }else if(syncUiState.pendingCount > 0){
       qBadge.className = "sync-pill pending";
-      qBadge.textContent = `⏳ ${syncUiState.pendingCount} tertunda`;
+      qBadge.textContent = `${syncUiState.pendingCount} antre`;
     }else{
       qBadge.className = "sync-pill clean";
-      qBadge.textContent = "✓ Tersinkron";
+      qBadge.textContent = "Tersinkron";
     }
   }
   const lastSyncStr = syncUiState.lastSyncAt ? dateTimeText(syncUiState.lastSyncAt) : "Belum sync";
@@ -557,9 +632,11 @@ async function onImportBackupSelected(input){
 }
 
 /* ================= LOGIN POP-UP MODAL & AUTH (TOKEN 30 HARI OFFLINE) ================= */
-function openLoginModal(reasonText=""){
+function openLoginModal(reasonText="", ev=null){
   const m = $("loginModal");
   if(!m) return;
+  const trigger = ev?.currentTarget || ev?.target || $("btnHeaderLogin");
+  applyModalMorphOrigin(m, trigger);
   const rb = $("loginReasonBox");
   if(rb){
     if(reasonText){
@@ -569,6 +646,9 @@ function openLoginModal(reasonText=""){
       rb.classList.add("hidden");
     }
   }
+  const passInp = $("loginPass");
+  if(passInp && passInp.type !== "password") toggleLoginPassVisibility();
+  m.classList.remove("morph-closing");
   m.style.display = "flex";
   document.body.style.overflow = "hidden";
   updateLoginConfigHint();
@@ -576,7 +656,10 @@ function openLoginModal(reasonText=""){
 }
 function closeLoginModal(){
   const m = $("loginModal");
-  if(m) m.style.display = "none";
+  if(m){
+    m.classList.remove("morph-closing");
+    m.style.display = "none";
+  }
   if(!anyModalOpen()) document.body.style.overflow = "";
 }
 function requireLogin(actionLabel="menyimpan perubahan"){
@@ -651,6 +734,7 @@ function renderAuth(){
   if($("sideNavUserManagement")) $("sideNavUserManagement").classList.toggle("hidden", !isSuperAdmin());
   if($("bottomNav")) $("bottomNav").classList.toggle("hidden", !loggedIn);
   if($("btnHeaderLogin")) $("btnHeaderLogin").classList.toggle("hidden", loggedIn);
+  if($("userProfileCapsule")) $("userProfileCapsule").classList.toggle("hidden", !loggedIn);
   if($("btnHeaderLogout")) $("btnHeaderLogout").classList.toggle("hidden", !loggedIn);
   if($("btnHeaderSync")) $("btnHeaderSync").classList.toggle("hidden", !loggedIn);
   if($("headerLastSync")) $("headerLastSync").classList.toggle("hidden", !loggedIn);
@@ -664,21 +748,24 @@ function renderAuth(){
   if($("homeAcrylicCard")) $("homeAcrylicCard").classList.toggle("hidden", !loggedIn);
   if($("homeMenuGrid")) $("homeMenuGrid").classList.toggle("hidden", !loggedIn);
   if($("homeRecentMovementsCard")) $("homeRecentMovementsCard").classList.toggle("hidden", !loggedIn);
+  if($("featGuestTray")) $("featGuestTray").classList.toggle("hidden", loggedIn);
+  if($("featAuthTray")) $("featAuthTray").classList.toggle("hidden", !loggedIn);
   if($("kpiAcrylicCard")) $("kpiAcrylicCard").classList.toggle("hidden", !loggedIn);
   if($("kpiLeftoverCard")) $("kpiLeftoverCard").classList.toggle("hidden", !loggedIn);
   if($("homeAnalyticsGrid")) $("homeAnalyticsGrid").classList.toggle("single-col", !loggedIn);
-  if($("homeKpiBox")){
-    $("homeKpiBox").style.gridTemplateColumns = loggedIn ? "" : "repeat(3,minmax(0,1fr))";
-  }
   if($("homeStorageSubtitle")){
     $("homeStorageSubtitle").textContent = loggedIn
       ? "Klik kartu lokasi/storage untuk melihat rincian template di dalamnya"
       : "Sebaran template & total buyer per meja / storage";
   }
 
+  if($("userAvatarInitial") && loggedIn){
+    const label = String(currentUser.name || currentUser.username || "U").trim();
+    $("userAvatarInitial").textContent = (label[0] || "U").toUpperCase();
+  }
   if($("whoami")){
     $("whoami").classList.toggle("hidden", !loggedIn);
-    $("whoami").textContent = loggedIn ? `${currentUser.name || currentUser.username} · ${currentUser.role}` : "";
+    $("whoami").textContent = loggedIn ? `${currentUser.name || currentUser.username}` : "";
   }
 
   homeStorageSlideIndex = 0;
@@ -686,11 +773,15 @@ function renderAuth(){
     activePage = "home";
     homeSelectedStorage = "";
     document.querySelectorAll(".page").forEach(s=>s.classList.add("hidden"));
-    if($("page-home")) $("page-home").classList.remove("hidden");
+    if($("page-home")){
+      $("page-home").classList.remove("hidden");
+      triggerPageMorph($("page-home"));
+    }
   }
   document.querySelectorAll(".bottom-nav button[data-page], .side-nav button[data-page]").forEach(b=>{
     b.classList.toggle("active", b.dataset.page === (activePage || "home"));
   });
+  setTimeout(syncNavMorphPills, 20);
   renderCurrentPage(activePage || "home");
 }
 
@@ -704,11 +795,27 @@ async function showPage(page){
     uiAlert("User Management khusus super admin.", "Akses Ditolak");
     return showPage("home");
   }
+  const prevPage = activePage;
   activePage = target;
   if(activePage !== "home") stopHomeStorageAutoSlideTimer();
-  document.querySelectorAll(".page").forEach(s=>s.classList.add("hidden"));
-  const el=$("page-"+activePage); if(el) el.classList.remove("hidden");
-  document.querySelectorAll(".bottom-nav button[data-page], .side-nav button[data-page]").forEach(b=>b.classList.toggle("active", b.dataset.page===activePage));
+
+  const applyDomSwitch = () => {
+    document.querySelectorAll(".page").forEach(s=>s.classList.add("hidden"));
+    const el=$("page-"+activePage);
+    if(el){
+      el.classList.remove("hidden");
+      if(prevPage !== activePage) triggerPageMorph(el);
+    }
+    document.querySelectorAll(".bottom-nav button[data-page], .side-nav button[data-page]").forEach(b=>b.classList.toggle("active", b.dataset.page===activePage));
+    syncNavMorphPills();
+  };
+
+  if(typeof document.startViewTransition === "function" && prevPage !== activePage && !anyModalOpen()){
+    try{ document.startViewTransition(applyDomSwitch); }catch(_e){ applyDomSwitch(); }
+  }else{
+    applyDomSwitch();
+  }
+
   if(!dataLoaded){
     try{ await reloadLocalState(); }catch(e){}
   }
@@ -947,9 +1054,17 @@ function resetHomeFilter(){
   homeStorageSlideIndex = 0;
   renderHomeAnalytics();
 }
-function selectHomeStorage(code){
+let homeStorageViewMode = "grid";
+function setHomeStorageViewMode(mode){
+  homeStorageViewMode = mode === "compact" ? "compact" : "grid";
+  if($("btnViewGrid")) $("btnViewGrid").classList.toggle("active", homeStorageViewMode === "grid");
+  if($("btnViewCompact")) $("btnViewCompact").classList.toggle("active", homeStorageViewMode === "compact");
+  homeStorageSlideIndex = 0;
+  renderHomeAnalytics();
+}
+function selectHomeStorage(code, ev=null){
   if(!currentUser){
-    openLoginModal(`Silakan login untuk melihat detail template pada lokasi ${code}.`);
+    openLoginModal(`Silakan login untuk melihat detail template pada lokasi ${code}.`, ev);
     return;
   }
   homeSelectedStorage = homeSelectedStorage === code ? "" : code;
@@ -959,19 +1074,44 @@ function renderHome(){
   if(!$("sumTemplates")) return;
   const loggedIn = !!currentUser;
   if($("menuUserManagement")) $("menuUserManagement").classList.toggle("hidden", !isSuperAdmin());
+  const totalTpl = db.templates.length;
+  const waitingTpl = db.templates.filter(isTemplateWaiting).length;
+  const distTpl = db.templates.filter(t=>!isTemplateWaiting(t) && t.status==="DISTRIBUTED").length;
+  const prodStorages = db.storages.filter(s=>s.code!=="WORKSHOP");
+  const occupiedCount = prodStorages.filter(s=>templatesInStorage(s.code).length > 0).length;
+  const emptyCount = Math.max(0, prodStorages.length - occupiedCount);
+  const uniqueBuyerTotal = new Set(db.templates.map(t=>normalizeText(t.buyer)).filter(Boolean)).size;
   const totalAvailAcr = roundQty(db.acrylics.reduce((s,a)=>s+Number(a.qtyAvailable||0),0));
   const leftoverCount = db.templates.filter(t=>String(t.acrylicSource||"").toUpperCase()==="LEFTOVER").length;
-  $("sumTemplates").textContent = db.templates.length;
-  $("sumWaiting").textContent = db.templates.filter(isTemplateWaiting).length;
-  $("sumDistributed").textContent = db.templates.filter(t=>!isTemplateWaiting(t) && t.status==="DISTRIBUTED").length;
+
+  $("sumTemplates").textContent = totalTpl;
+  $("sumWaiting").textContent = waitingTpl;
+  $("sumDistributed").textContent = distTpl;
+  if($("featMetaTotal")) $("featMetaTotal").textContent = `${totalTpl} Template`;
+  if($("featMetaLoc")) $("featMetaLoc").textContent = `${prodStorages.length} Lokasi`;
+  if($("featStorageBadge")) $("featStorageBadge").textContent = `${prodStorages.length} meja`;
+
+  if($("sumGuestOccupied")) $("sumGuestOccupied").textContent = occupiedCount;
+  if($("sumGuestEmpty")) $("sumGuestEmpty").textContent = emptyCount;
+  if($("sumGuestBuyers")) $("sumGuestBuyers").textContent = `${uniqueBuyerTotal} buyer`;
+
   if($("sumAcrylicAvail")) $("sumAcrylicAvail").textContent = totalAvailAcr;
   if($("sumAcrylicSub")) $("sumAcrylicSub").textContent = `${db.acrylics.length} jenis ukuran`;
   if($("sumLeftoverTpl")) $("sumLeftoverTpl").textContent = leftoverCount;
 
+  if($("featRightMeta1")) $("featRightMeta1").textContent = loggedIn ? `${db.acrylics.length} Jenis Ukuran` : `${occupiedCount} Meja Terisi`;
+  if($("featRightMeta2")) $("featRightMeta2").textContent = loggedIn ? `${totalAvailAcr} Lbr Tersedia` : `${uniqueBuyerTotal} Buyer`;
+  if($("featRightTitle")) $("featRightTitle").textContent = loggedIn ? "Bahan Baku Akrilik" : "Kapasitas Meja & Buyer";
+  if($("featRightDesc")){
+    $("featRightDesc").textContent = loggedIn
+      ? "Pemantauan stok lembaran akrilik siap pakai serta efisiensi pemakaian sisa potongan template."
+      : "Ringkasan keterisian meja/storage produksi beserta total buyer aktif saat ini.";
+  }
+
   if(loggedIn){
     selectOptions("homeBuyerFilter", [...new Set(db.templates.map(t=>t.buyer).filter(Boolean))].sort(), "Semua Buyer");
     selectOptions("homeStyleFilter", [...new Set(db.templates.map(t=>t.stylekp).filter(Boolean))].sort(), "Semua Style / KP");
-    selectOptions("homeStorageFilter", db.storages.filter(s=>s.code!=="WORKSHOP").map(s=>s.code), "Semua Storage");
+    selectOptions("homeStorageFilter", prodStorages.map(s=>s.code), "Semua Storage");
   }
 
   renderHomeAnalytics();
@@ -987,22 +1127,44 @@ function renderHome(){
   }
 }
 
-function renderHomeStorageCardHtml(item, maxCount, loggedIn){
-  const pct = item.tplCount ? Math.max(8, Math.round((item.tplCount / maxCount) * 100)) : 0;
+function renderHomeStorageCardHtml(item, maxCount, loggedIn, cardIdx=0){
+  const ratio = item.tplCount > 0 ? (item.tplCount / Math.max(1, maxCount)) : 0;
   const isActive = loggedIn && homeSelectedStorage === item.storage.code;
   const subLabel = [item.storage.name, item.storage.area].filter(Boolean).join(" · ") || "Lokasi Storage";
-  return `<article class="home-storage-card ${isActive ? "active" : ""}" onclick="selectHomeStorage('${escAttr(item.storage.code)}')">
+  const tone = cardIdx % 6;
+  const seg1 = item.tplCount > 0 ? "on-green" : "";
+  const seg2 = ratio >= 0.4 ? "on-amber" : "";
+  const seg3 = ratio >= 0.75 ? "on-blue" : "";
+  const dotCls = item.tplCount > 0 ? "" : "empty";
+
+  return `<article class="home-storage-card ${isActive ? "active" : ""}" onclick="selectHomeStorage('${escAttr(item.storage.code)}', event)">
     <div class="hsc-top">
+      <div class="hsc-squircle tone-${tone}" aria-hidden="true"></div>
       <div class="hsc-title">
+        <span class="hsc-micro">${item.buyerCount} Buyer &nbsp;|&nbsp; ${item.tplCount} Template</span>
         <b class="hsc-code">${esc(item.storage.code)}</b>
         <span class="hsc-name">${esc(subLabel)}</span>
       </div>
-      <span class="hsc-count ${item.tplCount === 0 ? "is-empty" : ""}">${item.tplCount}</span>
     </div>
-    <div class="hsc-track"><div class="hsc-fill" style="width:${pct}%"></div></div>
+    <div class="hsc-mid">
+      <span class="hsc-status-wrap">
+        <span class="status-dot-pill"><span class="status-dot ${dotCls}"></span></span>
+      </span>
+      <span class="hsc-dots-cue" aria-hidden="true">⋮</span>
+    </div>
     <div class="hsc-foot">
-      <span class="hsc-meta"><b>${item.buyerCount}</b> Buyer</span>
-      <span class="hsc-meta"><b>${item.tplCount}</b> Template${loggedIn && item.partQty ? ` · ${item.partQty} pcs` : ""}</span>
+      <div class="hsc-prog-col">
+        <span class="hsc-foot-lbl">Kapasitas</span>
+        <div class="hsc-seg-bar">
+          <span class="${seg1}"></span>
+          <span class="${seg2}"></span>
+          <span class="${seg3}"></span>
+        </div>
+      </div>
+      <div class="hsc-badges">
+        <span class="hsc-meta-chip"><b>${item.buyerCount}</b> Buyer</span>
+        <span class="hsc-meta-chip tpl"><b>${item.tplCount}</b> Template${loggedIn && item.partQty ? ` · ${item.partQty}` : ""}</span>
+      </div>
     </div>
   </article>`;
 }
@@ -1029,11 +1191,11 @@ function renderHomeStorageSliderHtml(storages, loggedIn){
   }
   if(homeStorageSlideIndex >= homeStorageSlideCount) homeStorageSlideIndex = 0;
 
-  const gridVariant = loggedIn ? "auth-grid" : "guest-grid";
-  const pagesHtml = slides.map(page => `
+  const gridVariant = homeStorageViewMode === "compact" ? "compact-list" : (loggedIn ? "auth-grid" : "guest-grid");
+  const pagesHtml = slides.map((page, slideNo) => `
     <div class="storage-slide-page">
       <div class="home-storage-grid ${gridVariant}">
-        ${page.map(item => renderHomeStorageCardHtml(item, maxCount, loggedIn)).join("")}
+        ${page.map((item, idx) => renderHomeStorageCardHtml(item, maxCount, loggedIn, slideNo * perSlide + idx)).join("")}
       </div>
     </div>`).join("");
 
@@ -2040,7 +2202,14 @@ function setupImageZoomEvents(){
   function endPointer(e){ zoomState.pointers.delete(e.pointerId); img.classList.remove("dragging"); if(zoomState.pointers.size===1){ const p=[...zoomState.pointers.values()][0]; zoomState.dragging=true; zoomState.pointerX=p.x; zoomState.pointerY=p.y; zoomState.startX=zoomState.x; zoomState.startY=zoomState.y; } else { zoomState.dragging=false; zoomState.lastDist=0; } }
   wrap.onpointerup=endPointer; wrap.onpointercancel=endPointer; wrap.onpointerleave=(e)=>{ if(e.pointerType==="mouse") endPointer(e); };
 }
-function openModal(){ if($("modal")) $("modal").style.display="flex"; document.body.style.overflow="hidden"; }
+function openModal(triggerEl=null){
+  const m = $("modal");
+  if(m){
+    applyModalMorphOrigin(m, triggerEl);
+    m.style.display = "flex";
+  }
+  document.body.style.overflow = "hidden";
+}
 function closeModal(){ if($("modal")){ $("modal").style.display="none"; $("modal").classList.remove("image-mode"); } if(!anyModalOpen()) document.body.style.overflow=""; zoomState.pointers?.clear?.(); }
 
 function encKey(v){ return encodeURIComponent(String(v??"")).replace(/'/g,"%27"); }
