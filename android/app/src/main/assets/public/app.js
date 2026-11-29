@@ -48,9 +48,22 @@ function detectDevice(){
     b.dataset.touch = coarse ? "1" : "0";
     b.dataset.compactNav = compactNav;
     b.dataset.nativeApk = (window.Android || window.Capacitor) ? "1" : "0";
+    b.dataset.ios = isIosDevice() ? "1" : "0";
+    b.dataset.pwa = isStandalonePwa() ? "1" : "0";
   }
   syncNavMorphPills();
   return device;
+}
+function isIosDevice(){
+  const ua = String(navigator.userAgent || "");
+  if(/iPad|iPhone|iPod/i.test(ua)) return true;
+  if(navigator.platform === "MacIntel" && Number(navigator.maxTouchPoints || 0) > 1) return true;
+  return false;
+}
+function isStandalonePwa(){
+  if(window.navigator && window.navigator.standalone === true) return true;
+  if(window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) return true;
+  return false;
 }
 window.addEventListener("resize", debounceRaw(detectDevice, 160));
 window.addEventListener("orientationchange", ()=>setTimeout(detectDevice, 120));
@@ -250,13 +263,14 @@ function submitDialogPromptOrOk(){
   }
 }
 function anyModalOpen(){
-  return ["dialogModal","loginModal","cropModal","modal"].some(id=>{
+  return ["dialogModal","loginModal","cropModal","qrScannerModal","modal"].some(id=>{
     const el = $(id);
     return el && el.style && el.style.display === "flex";
   });
 }
 function openMoreMenuModal(){
   if(!requireLogin("membuka daftar menu lengkap")) return;
+  const showInstallCard = !isAndroidNative() && !isStandalonePwa();
   $("modalTitle").textContent = "☰ Semua Menu Aplikasi";
   $("modalContent").innerHTML = `
     <div class="menu-grid" style="margin-bottom:0">
@@ -275,6 +289,7 @@ function openMoreMenuModal(){
       <div class="menu-card" onclick="closeModal();showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b><span>Paste Excel / CSV</span></div>
       <div class="menu-card" onclick="closeModal();showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Backup</b><span>Storage, server, JSON</span></div>
       ${isSuperAdmin() ? `<div class="menu-card" onclick="closeModal();showPage('userManagement')"><div class="icon">👥</div><b>User Management</b><span>Kelola akun &amp; role</span></div>` : ""}
+      ${showInstallCard ? `<div class="menu-card" onclick="openIosInstallModal()"><div class="icon">📲</div><b>Install di iPhone / HP</b><span>Mode aplikasi full-screen</span></div>` : ""}
     </div>`;
   openModal();
 }
@@ -282,6 +297,7 @@ function openMoreMenuModal(){
 // Dipanggil oleh tombol Back fisik/gesture Android (MainActivity.kt OnBackPressedCallback)
 window.handleHardwareBack = function(){
   if($("dialogModal")?.style?.display === "flex"){ resolveDialogModal(null); return true; }
+  if($("qrScannerModal")?.style?.display === "flex"){ closeWebQrScannerModal(); return true; }
   if($("cropModal")?.style?.display === "flex"){ closeCropModal(); return true; }
   if($("modal")?.style?.display === "flex"){ closeModal(); return true; }
   if($("loginModal")?.style?.display === "flex"){ closeLoginModal(); return true; }
@@ -294,6 +310,7 @@ window.handleHardwareBack = function(){
 window.addEventListener("keydown", (e)=>{
   if(e.key === "Escape"){
     if($("dialogModal")?.style?.display === "flex"){ e.preventDefault(); resolveDialogModal(null); }
+    else if($("qrScannerModal")?.style?.display === "flex"){ e.preventDefault(); closeWebQrScannerModal(); }
     else if($("cropModal")?.style?.display === "flex"){ e.preventDefault(); closeCropModal(); }
     else if($("modal")?.style?.display === "flex"){ e.preventDefault(); closeModal(); }
     else if($("loginModal")?.style?.display === "flex"){ e.preventDefault(); closeLoginModal(); }
@@ -478,7 +495,10 @@ async function openServerSettingsModal(){
     <div class="card">
       <p class="muted">Sinkronisasi menggunakan <b>Smart Incremental Delta Sync</b>: hanya data terbaru yang berubah sejak sync terakhir yang diunduh, sedangkan data lama &amp; gambar sketch yang sudah tersimpan lokal tidak diunduh ulang.</p>
       <label>URL Web App Apps Script (wajib berakhiran /exec)</label>
-      <input id="cfgApiUrl" value="${escAttr(cfg.apiUrl||"")}" placeholder="https://script.google.com/macros/s/.../exec"/>
+      <div class="row" style="align-items:end">
+        <div><input id="cfgApiUrl" value="${escAttr(cfg.apiUrl||"")}" placeholder="https://script.google.com/macros/s/.../exec"/></div>
+        <div class="actions" style="margin:0"><button type="button" class="small good" onclick="scanBarcode('cfgApiUrl','onServerConfigQrScanned')">📷 Scan QR Server</button></div>
+      </div>
       <label>Mode Hemat Kuota Internet (Data Saver)</label>
       <select id="cfgDataSaver">
         <option value="auto" ${dsm==="auto"?"selected":""}>Otomatis (Hemat saat Data Seluler / Penghemat Data HP aktif)</option>
@@ -490,10 +510,40 @@ async function openServerSettingsModal(){
       <div class="actions">
         <button class="good" type="button" onclick="saveServerSettingsUI()">💾 Simpan Pengaturan</button>
         <button type="button" onclick="testConnectionFromModal()">🔌 Tes Koneksi</button>
+        <button type="button" class="small" onclick="showServerPairingQr()">📲 QR Pairing ke iPhone/HP</button>
       </div>
+      <div id="cfgQrPairBox" class="server-qr-pair-box hidden"></div>
       <div id="cfgTestStatus" class="scan-status" style="margin-top:10px">${cfg.apiUrl ? "Server terkonfigurasi." : "URL Apps Script belum diisi."} · Pemakaian kuota sesi ini: <b>${esc(quotaStr)}</b></div>
     </div>`;
   openModal();
+}
+function onServerConfigQrScanned(){
+  const el = $("cfgApiUrl");
+  if(!el) return;
+  const raw = String(el.value || "").trim();
+  if(!raw) return;
+  if(raw.startsWith("{")){
+    try{
+      const obj = JSON.parse(raw);
+      if(obj.cncApiUrl) el.value = String(obj.cncApiUrl).trim();
+      if(obj.sheetId && $("cfgSheetId")) $("cfgSheetId").value = String(obj.sheetId).trim();
+    }catch(e){}
+  }
+  toast("URL Server berhasil dibaca dari QR · silakan klik Simpan Pengaturan");
+}
+function showServerPairingQr(){
+  const apiUrl = String($("cfgApiUrl")?.value || "").trim();
+  const sheetId = String($("cfgSheetId")?.value || "").trim();
+  const box = $("cfgQrPairBox");
+  if(!box) return;
+  if(!apiUrl) return uiAlert("Isi URL Web App Apps Script terlebih dahulu sebelum membuat QR Pairing.");
+  box.classList.remove("hidden");
+  box.innerHTML = `<b>📲 Scan dari iPhone / HP Lain</b><div class="muted" style="font-size:12px">Buka Pengaturan Server di iPhone lalu tap <b>📷 Scan QR Server</b></div><div id="cfgQrCanvasWrap"></div>`;
+  const wrap = $("cfgQrCanvasWrap");
+  if(wrap && window.QRCode){
+    const payload = JSON.stringify({ cncApiUrl: apiUrl, ...(sheetId ? { sheetId } : {}) });
+    new QRCode(wrap, { text: payload, width: 190, height: 190, correctLevel: QRCode.CorrectLevel.M });
+  }
 }
 async function saveServerSettingsUI(){
   const apiUrl = String($("cfgApiUrl")?.value || "").trim().replace(/\/+$/,"");
@@ -706,7 +756,11 @@ async function login(){
   setBusy(true,"Login & membuat token perangkat 30 hari...");
   try{
     const deviceId = await CNCDB.getDeviceId();
-    const deviceName = isAndroidNative() ? "Android APK" : ("PC Browser (" + (navigator.platform || "Desktop") + ")");
+    const deviceName = isAndroidNative()
+      ? "Android APK"
+      : isIosDevice()
+        ? (isStandalonePwa() ? "iPhone / iPad PWA" : "iPhone / iPad Safari")
+        : (isStandalonePwa() ? "Web PWA (" + (navigator.platform || "Device") + ")" : "PC Browser (" + (navigator.platform || "Desktop") + ")");
     const res = await CNCSync.postApi("login", {username:u, password:p, deviceId, deviceName}, { skipAuth: true });
     currentUser = res.user;
     await CNCDB.saveSession(currentUser);
@@ -2831,6 +2885,21 @@ function openStorage(code){
   $("modalContent").innerHTML = addBtn + (rows.length ? rows.map(t=>`<div class="line-item"><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>${esc(partTextInStorage(t.id, code))}<br><button class="small" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button></span></div>`).join("") : `<div class="empty">Storage kosong.</div>`);
   openModal();
 }
+let __qrStream = null;
+let __qrScanTimer = null;
+let __qrFacingMode = "environment";
+let __qrTorchOn = false;
+let __qrCanvas = null;
+let __qrDetector = null;
+
+function canUseWebQrModal(){
+  if(isAndroidNative()) return false;
+  if(!$("qrScannerModal")) return false;
+  const hasMedia = !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function");
+  const hasDecoder = (typeof window.jsQR === "function") || (typeof window.BarcodeDetector === "function");
+  return hasDecoder && (hasMedia || !!$("qrScannerFileInput"));
+}
+
 function scanBarcode(targetId, callbackName){
   window.__scanTargetId = targetId;
   window.__scanCallbackName = callbackName || "";
@@ -2845,6 +2914,11 @@ function scanBarcode(targetId, callbackName){
     if(typeof window.Android.scanBarcode==="function"){ window.Android.scanBarcode("onNativeBarcodeResult"); return; }
     if(typeof window.Android.startScan==="function"){ window.Android.startScan("onNativeBarcodeResult"); return; }
     if(typeof window.Android.openScanner==="function"){ window.Android.openScanner("onNativeBarcodeResult"); return; }
+  }
+
+  if(canUseWebQrModal()){
+    openWebQrScannerModal();
+    return;
   }
 
   if(window.Html5Qrcode && !isAndroidNative()){
@@ -2862,6 +2936,200 @@ function scanBarcode(targetId, callbackName){
   }
 
   fallbackPrompt(targetId, callbackName);
+}
+
+async function openWebQrScannerModal(){
+  const m = $("qrScannerModal");
+  if(!m) return fallbackPrompt(window.__scanTargetId, window.__scanCallbackName);
+  applyModalMorphOrigin(m);
+  m.style.display = "flex";
+  document.body.style.overflow = "hidden";
+  await startWebQrCameraStream();
+}
+
+function stopWebQrStreamOnly(){
+  if(__qrScanTimer){
+    clearTimeout(__qrScanTimer);
+    __qrScanTimer = null;
+  }
+  __qrTorchOn = false;
+  if($("qrTorchBtn")) $("qrTorchBtn").classList.add("hidden");
+  const vid = $("qrScannerVideo");
+  if(vid){
+    try{ vid.pause(); }catch(e){}
+    vid.srcObject = null;
+  }
+  if(__qrStream){
+    try{ __qrStream.getTracks().forEach(t=>t.stop()); }catch(e){}
+    __qrStream = null;
+  }
+}
+
+function closeWebQrScannerModal(){
+  stopWebQrStreamOnly();
+  const m = $("qrScannerModal");
+  if(m) m.style.display = "none";
+  if(!anyModalOpen()) document.body.style.overflow = "";
+}
+
+async function startWebQrCameraStream(){
+  stopWebQrStreamOnly();
+  const statusEl = $("qrScannerStatus");
+  const vid = $("qrScannerVideo");
+  if(!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || !vid){
+    if(statusEl) statusEl.textContent = "Kamera live tidak aktif di mode ini · gunakan tombol 📸 Foto QR atau ⌨️ Ketik Manual.";
+    return;
+  }
+  if(statusEl) statusEl.textContent = "Membuka kamera...";
+  try{
+    let stream = null;
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: __qrFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+    }catch(firstErr){
+      stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: true });
+    }
+    __qrStream = stream;
+    vid.setAttribute("playsinline", "true");
+    vid.setAttribute("webkit-playsinline", "true");
+    vid.muted = true;
+    vid.srcObject = stream;
+    await vid.play();
+
+    // Cek dukungan lampu senter (iOS 17.4+ Safari / Chrome Android)
+    const track = stream.getVideoTracks && stream.getVideoTracks()[0];
+    if(track && typeof track.getCapabilities === "function"){
+      const caps = track.getCapabilities() || {};
+      if(caps.torch && $("qrTorchBtn")) $("qrTorchBtn").classList.remove("hidden");
+    }
+
+    if(!__qrDetector && typeof window.BarcodeDetector === "function"){
+      try{ __qrDetector = new window.BarcodeDetector({ formats: ["qr_code"] }); }catch(e){ __qrDetector = null; }
+    }
+    if(statusEl) statusEl.textContent = "Arahkan kotak biru ke QR Code meja atau stiker template";
+    scheduleNextWebQrFrame();
+  }catch(err){
+    if(statusEl){
+      statusEl.textContent = "Izin kamera ditolak / belum HTTPS · tap 📸 Foto QR untuk scan lewat kamera foto iPhone.";
+    }
+  }
+}
+
+function scheduleNextWebQrFrame(){
+  if($("qrScannerModal")?.style?.display !== "flex" || !__qrStream) return;
+  __qrScanTimer = setTimeout(scanWebQrFrameOnce, 95);
+}
+
+async function scanWebQrFrameOnce(){
+  if($("qrScannerModal")?.style?.display !== "flex" || !__qrStream) return;
+  const vid = $("qrScannerVideo");
+  if(!vid || vid.readyState < 2 || !vid.videoWidth || !vid.videoHeight){
+    scheduleNextWebQrFrame();
+    return;
+  }
+  try{
+    let hitText = "";
+    if(__qrDetector){
+      try{
+        const codes = await __qrDetector.detect(vid);
+        if(codes && codes.length && codes[0].rawValue) hitText = String(codes[0].rawValue).trim();
+      }catch(e){}
+    }
+    if(!hitText && typeof window.jsQR === "function"){
+      hitText = decodeQrFromSource(vid, vid.videoWidth, vid.videoHeight);
+    }
+    if(hitText){
+      completeWebQrScan(hitText);
+      return;
+    }
+  }catch(e){}
+  scheduleNextWebQrFrame();
+}
+
+function decodeQrFromSource(sourceEl, srcW, srcH){
+  if(typeof window.jsQR !== "function" || !srcW || !srcH) return "";
+  if(!__qrCanvas) __qrCanvas = document.createElement("canvas");
+  const maxSide = 520;
+  const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+  const w = Math.max(1, Math.round(srcW * scale));
+  const h = Math.max(1, Math.round(srcH * scale));
+  __qrCanvas.width = w;
+  __qrCanvas.height = h;
+  const ctx = __qrCanvas.getContext("2d", { willReadFrequently: true });
+  if(!ctx) return "";
+  ctx.drawImage(sourceEl, 0, 0, w, h);
+  const imgData = ctx.getImageData(0, 0, w, h);
+  const code = window.jsQR(imgData.data, w, h, { inversionAttempts: "attemptBoth" });
+  return (code && code.data) ? String(code.data).trim() : "";
+}
+
+function completeWebQrScan(rawValue){
+  const txt = String(rawValue || "").trim();
+  if(!txt) return;
+  if(navigator.vibrate){ try{ navigator.vibrate(40); }catch(e){} }
+  closeWebQrScannerModal();
+  onNativeBarcodeResult(txt);
+}
+
+function switchWebQrCamera(){
+  __qrFacingMode = (__qrFacingMode === "environment") ? "user" : "environment";
+  startWebQrCameraStream();
+}
+
+async function toggleWebQrTorch(){
+  if(!__qrStream) return;
+  const track = __qrStream.getVideoTracks && __qrStream.getVideoTracks()[0];
+  if(!track || typeof track.applyConstraints !== "function") return;
+  try{
+    __qrTorchOn = !__qrTorchOn;
+    await track.applyConstraints({ advanced: [{ torch: __qrTorchOn }] });
+  }catch(e){
+    __qrTorchOn = false;
+  }
+}
+
+function triggerQrPhotoScan(){
+  const inp = $("qrScannerFileInput");
+  if(!inp) return;
+  inp.value = "";
+  inp.click();
+}
+
+function onQrScannerFilePicked(ev){
+  const file = ev?.target?.files?.[0];
+  if(!file) return;
+  const statusEl = $("qrScannerStatus");
+  if(statusEl) statusEl.textContent = "Membaca QR dari foto...";
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    const img = new Image();
+    img.onload = async ()=>{
+      let hit = decodeQrFromSource(img, img.naturalWidth || img.width, img.naturalHeight || img.height);
+      if(!hit && __qrDetector){
+        try{
+          const codes = await __qrDetector.detect(img);
+          if(codes && codes.length && codes[0].rawValue) hit = String(codes[0].rawValue).trim();
+        }catch(e){}
+      }
+      if(hit){
+        completeWebQrScan(hit);
+      }else{
+        if(statusEl) statusEl.textContent = "QR tidak terbaca pada foto · pastikan kode QR tajam & terang.";
+        toast("QR tidak terbaca pada foto, coba foto lebih dekat");
+      }
+    };
+    img.src = String(reader.result || "");
+  };
+  reader.readAsDataURL(file);
+}
+
+function switchToManualQrInput(){
+  const tId = window.__scanTargetId;
+  const cb = window.__scanCallbackName;
+  closeWebQrScannerModal();
+  fallbackPrompt(tId, cb);
 }
 async function fallbackPrompt(targetId, callbackName){ const v = await uiPrompt("Masukkan kode QR / storage secara manual:", "", "Input Kode QR", "Contoh: CNC-MEJA-01"); if(v && String(v).trim()){ setScanValue(targetId, String(v).trim()); runScanCallback(callbackName); } }
 function setScanValue(targetId, value){ const el=$(targetId); if(el) el.value=value||""; }
@@ -3493,8 +3761,88 @@ async function importExistingTemplates(){
   finally{ setBusy(false); }
 }
 
+/* ================= PWA SERVICE WORKER & PANDUAN INSTALL iPHONE / SAFARI ================= */
+let __deferredPwaPrompt = null;
+window.addEventListener("beforeinstallprompt", (e)=>{
+  e.preventDefault();
+  __deferredPwaPrompt = e;
+});
+
+function registerPwaServiceWorker(){
+  if(isAndroidNative()) return;
+  const proto = String(window.location && window.location.protocol || "");
+  const host = String(window.location && window.location.hostname || "");
+  const canRegister = (proto === "https:" || host === "localhost" || host === "127.0.0.1");
+  if(canRegister && "serviceWorker" in navigator){
+    navigator.serviceWorker.register("./sw.js").catch(()=>{});
+  }
+  if(navigator.storage && typeof navigator.storage.persist === "function"){
+    navigator.storage.persist().catch(()=>{});
+  }
+  maybeShowIosInstallBanner();
+}
+
+function maybeShowIosInstallBanner(){
+  const banner = $("iosInstallBanner");
+  if(!banner) return;
+  if(!isIosDevice() || isStandalonePwa() || isAndroidNative()){
+    banner.classList.add("hidden");
+    return;
+  }
+  try{
+    if(localStorage.getItem("cnc_hide_ios_install_hint") === "1"){
+      banner.classList.add("hidden");
+      return;
+    }
+  }catch(e){}
+  banner.classList.remove("hidden");
+}
+
+function dismissIosInstallBanner(){
+  const banner = $("iosInstallBanner");
+  if(banner) banner.classList.add("hidden");
+  try{ localStorage.setItem("cnc_hide_ios_install_hint", "1"); }catch(e){}
+}
+
+async function openIosInstallModal(){
+  if(__deferredPwaPrompt && typeof __deferredPwaPrompt["prompt"] === "function"){
+    try{
+      __deferredPwaPrompt["prompt"]();
+      await __deferredPwaPrompt.userChoice;
+      __deferredPwaPrompt = null;
+      return;
+    }catch(e){}
+  }
+  $("modalTitle").textContent = "📲 Pasang Aplikasi di iPhone / iPad";
+  $("modalContent").innerHTML = `
+    <div class="card" style="margin-bottom:0">
+      <p class="muted" style="margin-top:0">Agar aplikasi berjalan <b>layar penuh seperti aplikasi asli</b>, database lokal awet, dan tetap bisa dibuka <b>100% offline</b> di iPhone:</p>
+      <div class="ios-guide-step">
+        <span class="ios-guide-num">1</span>
+        <div><b>Buka link ini di browser Safari iPhone</b><div class="muted" style="font-size:12px">Pastikan bukan dibuka di dalam browser bawaan WhatsApp.</div></div>
+      </div>
+      <div class="ios-guide-step">
+        <span class="ios-guide-num">2</span>
+        <div><b>Tap tombol Share (Bagikan) ⬆️</b><div class="muted" style="font-size:12px">Ikon kotak dengan panah ke atas di bilah bawah/atas Safari.</div></div>
+      </div>
+      <div class="ios-guide-step">
+        <span class="ios-guide-num">3</span>
+        <div><b>Pilih "Tambah ke Layar Utama" (Add to Home Screen)</b><div class="muted" style="font-size:12px">Lalu tap <b>Tambah (Add)</b> di pojok kanan atas.</div></div>
+      </div>
+      <div class="ios-guide-step">
+        <span class="ios-guide-num">4</span>
+        <div><b>Hubungkan Server lewat Scan QR</b><div class="muted" style="font-size:12px">Buka <b>Pengaturan Server</b> di PC (klik <i>QR Pairing</i>), lalu di iPhone tap <b>📷 Scan QR Server</b>.</div></div>
+      </div>
+      <div class="actions" style="justify-content:flex-end;margin-top:12px">
+        <button type="button" class="good" onclick="dismissIosInstallBanner();closeModal()">Mengerti</button>
+      </div>
+    </div>`;
+  openModal();
+}
+
 window.addEventListener("DOMContentLoaded", async ()=>{
   detectDevice();
+  registerPwaServiceWorker();
   addPartRow();
   setupSketchDropZone();
   CNCSync.subscribe(updateSyncIndicator);

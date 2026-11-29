@@ -11,6 +11,9 @@ const [
   dbJs,
   syncJs,
   qrcodeJs,
+  jsqrJs,
+  swJs,
+  pwaManifestRaw,
   appJs,
   gas,
   bat,
@@ -28,6 +31,9 @@ const [
   read('public/db.js'),
   read('public/sync.js'),
   read('public/vendor/qrcode.js'),
+  read('public/vendor/jsqr.js'),
+  read('public/sw.js'),
+  read('public/manifest.webmanifest'),
   read('public/app.js'),
   read('apps-script/Code.gs'),
   read('Jalankan.bat'),
@@ -40,13 +46,20 @@ const [
   read('android/app/proguard-rules.pro'),
 ]);
 
-// 1. Validasi sintaks semua skrip klasik + Apps Script
+// 1. Validasi sintaks semua skrip klasik + Service Worker + Apps Script
 new vm.Script(configJs, { filename: 'public/config.js' });
 new vm.Script(dbJs, { filename: 'public/db.js' });
 new vm.Script(syncJs, { filename: 'public/sync.js' });
 new vm.Script(qrcodeJs, { filename: 'public/vendor/qrcode.js' });
+new vm.Script(jsqrJs, { filename: 'public/vendor/jsqr.js' });
+new vm.Script(swJs, { filename: 'public/sw.js' });
 new vm.Script(appJs, { filename: 'public/app.js' });
 new vm.Script(gas, { filename: 'apps-script/Code.gs' });
+
+const pwaManifest = JSON.parse(pwaManifestRaw);
+if (pwaManifest.display !== 'standalone' || !Array.isArray(pwaManifest.icons) || pwaManifest.icons.length < 3) {
+  throw new Error('public/manifest.webmanifest must configure standalone display and icons for iPhone/PWA');
+}
 
 const inlineScripts = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi)]
   .map((m) => m[1])
@@ -59,7 +72,7 @@ for (const [i, script] of inlineScripts.entries()) {
 if (/type\s*=\s*["']module["']/i.test(html)) {
   throw new Error('Found type="module" in public/index.html (breaks file://)');
 }
-const allFrontend = html + stylesCss + dbJs + syncJs + qrcodeJs + appJs;
+const allFrontend = html + stylesCss + dbJs + syncJs + qrcodeJs + jsqrJs + swJs + appJs;
 for (const forbidden of [
   'opensheet.elk.sh',
   'jsonpGet',
@@ -89,13 +102,17 @@ if (/\b(alert|confirm|prompt)\s*\(/.test(appJs)) {
   throw new Error('Found native blocking alert/confirm/prompt in public/app.js (use uiAlert/uiConfirm/uiPrompt)');
 }
 
-// 3. Validasi struktur modular HTML, CSS Blue Navy + Safe-Area + Sidebar, dan App JS
+// 3. Validasi struktur modular HTML, CSS Blue Navy + Safe-Area + Sidebar + iPhone PWA, dan App JS
 for (const needle of [
   './styles.css',
   './config.js',
   './db.js',
   './sync.js',
   './vendor/qrcode.js',
+  './vendor/jsqr.js',
+  './manifest.webmanifest',
+  './icons/apple-touch-icon.png',
+  'apple-mobile-web-app-capable',
   './app.js',
   'viewport-fit=cover',
   'appShell',
@@ -104,6 +121,8 @@ for (const needle of [
   'bottomNavMorphPill',
   'dialogModal',
   'loginModal',
+  'qrScannerModal',
+  'iosInstallBanner',
   'btn-neo-login',
   'page-acrylic',
   'templateQrPrint',
@@ -163,6 +182,9 @@ for (const needle of [
   'toggleHomeStorageAutoSlide',
   'buildTemplateQrPayload',
   'parseTemplateQrPayload',
+  'openWebQrScannerModal',
+  'registerPwaServiceWorker',
+  'showServerPairingQr',
   'materializeQrImages',
   'Android.printHtml',
   'slice(0, 5)',
@@ -263,6 +285,10 @@ for (const needle of [
 }
 
 await Promise.all([
+  access(rel('public/icons/apple-touch-icon.png')),
+  access(rel('public/icons/icon-192.png')),
+  access(rel('public/icons/icon-512.png')),
+  access(rel('.github/workflows/deploy-pages.yml')),
   access(rel('android/app/src/main/res/xml/file_paths.xml')),
   access(rel('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml')),
   access(rel('android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml')),
@@ -272,5 +298,5 @@ await Promise.all([
 ]);
 
 console.log(
-  'OK: parsed modular public/{config,db,sync,vendor/qrcode,app}.js + Code.gs; verified offline-first PC, Capacitor Android APK engineering, custom Blue Navy dialogs, and desktop/mobile navigation.'
+  'OK: parsed modular public/{config,db,sync,vendor/qrcode,vendor/jsqr,sw,app}.js + Code.gs; verified offline-first PC, Capacitor Android APK, and iPhone Safari PWA + Camera QR Scanner.'
 );

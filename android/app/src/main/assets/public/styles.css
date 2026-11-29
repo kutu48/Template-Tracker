@@ -1626,6 +1626,144 @@ body[data-screen="xl"]{--ui-scale:1.05;--font-base:15px;--font-small:13px;--font
   .hsc-prog-col{display:flex}
 }
 
+/* === iPHONE / iPAD SAFARI PWA & CAMERA QR SCANNER === */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+@supports (-webkit-touch-callout: none){
+  @media(max-width:860px){
+    input,select,textarea,.neo-field input{font-size:16px!important}
+  }
+}
+body[data-ios="1"][data-pwa="1"] header.top-navbar{
+  padding-top:calc(6px + env(safe-area-inset-top, 0px));
+}
+body[data-ios="1"][data-pwa="1"] .bottom-nav{
+  padding-bottom:calc(8px + env(safe-area-inset-bottom, 0px));
+}
+
+.modal.qr-scanner-modal{align-items:center;padding:14px}
+.qr-scanner-box{
+  max-width:440px!important;
+  width:100%;
+  border-radius:26px!important;
+  background:linear-gradient(165deg,#091e3a 0%,#0f2b52 100%)!important;
+  color:#f8fafc!important;
+  border:1px solid rgba(96,165,250,.32)!important;
+  box-shadow:0 24px 56px rgba(3,12,28,.65)!important;
+  padding:18px!important;
+}
+.qr-scanner-sub{font-size:12px;color:#93c5fd;margin-top:2px}
+.qr-viewfinder-wrap{
+  position:relative;
+  width:100%;
+  aspect-ratio:1 / 1;
+  max-height:330px;
+  border-radius:20px;
+  overflow:hidden;
+  background:#040d1a;
+  border:1.5px solid rgba(147,197,253,.28);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+#qrScannerVideo{
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  display:block;
+}
+.qr-reticle{
+  position:absolute;
+  inset:16%;
+  pointer-events:none;
+}
+.qr-corner{
+  position:absolute;
+  width:28px;
+  height:28px;
+  border-color:#38bdf8;
+  border-style:solid;
+  border-width:0;
+}
+.qr-corner.tl{top:0;left:0;border-top-width:3.5px;border-left-width:3.5px;border-top-left-radius:10px}
+.qr-corner.tr{top:0;right:0;border-top-width:3.5px;border-right-width:3.5px;border-top-right-radius:10px}
+.qr-corner.bl{bottom:0;left:0;border-bottom-width:3.5px;border-left-width:3.5px;border-bottom-left-radius:10px}
+.qr-corner.br{bottom:0;right:0;border-bottom-width:3.5px;border-right-width:3.5px;border-bottom-right-radius:10px}
+.qr-laser{
+  position:absolute;
+  left:6%;
+  right:6%;
+  height:2.5px;
+  border-radius:999px;
+  background:linear-gradient(90deg,transparent,#38bdf8,#e0f2fe,#38bdf8,transparent);
+  box-shadow:0 0 12px rgba(56,189,248,.85);
+  animation:qrLaserSweep 2.2s ease-in-out infinite;
+}
+@keyframes qrLaserSweep{
+  0%,100%{top:8%}
+  50%{top:90%}
+}
+.qr-scanner-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:center;
+  margin-top:14px;
+}
+.qr-scanner-actions button{
+  background:rgba(255,255,255,.1);
+  color:#f8fafc;
+  border:1px solid rgba(147,197,253,.28);
+}
+.qr-scanner-actions button.good{
+  background:linear-gradient(135deg,#1d6bf3,#1550c8);
+  border-color:transparent;
+}
+
+.ios-install-banner{
+  position:fixed;
+  left:12px;
+  right:12px;
+  bottom:calc(74px + env(safe-area-inset-bottom, 0px));
+  z-index:88;
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 12px;
+  border-radius:18px;
+  background:rgba(11,37,69,.96);
+  color:#f8fafc;
+  border:1px solid rgba(96,165,250,.35);
+  box-shadow:0 14px 34px rgba(8,25,52,.35);
+  backdrop-filter:blur(12px);
+  -webkit-backdrop-filter:blur(12px);
+}
+@media(min-width:861px){
+  .ios-install-banner{max-width:460px;left:auto;right:20px;bottom:20px}
+}
+.ios-install-ic{width:38px;height:38px;border-radius:10px;flex:0 0 38px;box-shadow:0 4px 10px rgba(0,0,0,.25)}
+.ios-install-txt{flex:1;min-width:0;cursor:pointer;line-height:1.3}
+.ios-install-txt b{display:block;font-size:13px;color:#fff}
+.ios-install-txt span{display:block;font-size:11.5px;color:#bfdbfe}
+.ios-install-txt span b{display:inline;font-size:inherit;color:#fff}
+.ios-install-close{
+  width:28px;height:28px;min-height:28px!important;padding:0!important;
+  border-radius:999px;background:rgba(255,255,255,.12);color:#cbd5e1;border:0;
+}
+.ios-guide-step{
+  display:flex;gap:12px;align-items:flex-start;padding:11px 12px;margin-bottom:8px;
+  border-radius:14px;background:#f1f6fd;border:1px solid #dbe7f6;
+}
+.ios-guide-num{
+  width:26px;height:26px;border-radius:999px;flex:0 0 26px;
+  background:#0f2b52;color:#fff;font-weight:700;font-size:13px;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+.server-qr-pair-box{
+  margin-top:12px;padding:14px;border-radius:16px;background:#f8fbff;
+  border:1px dashed #93c5fd;text-align:center;
+}
+.server-qr-pair-box canvas,.server-qr-pair-box img{margin:8px auto;display:block;border-radius:10px}
+
 /* === PRINT CSS: hanya cetak target aktif (tanpa halaman kosong ekstra) === */
 @media print{
   body{background:#fff!important;color:#000!important}
