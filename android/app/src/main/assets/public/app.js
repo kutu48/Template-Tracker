@@ -1166,7 +1166,7 @@ function renderHomeStorageCardHtml(item, maxCount, loggedIn, cardIdx=0){
   const seg1 = item.tplCount > 0 ? "on-green" : "";
   const seg2 = ratio >= 0.4 ? "on-amber" : "";
   const seg3 = ratio >= 0.75 ? "on-blue" : "";
-  const dotCls = item.tplCount > 0 ? "" : "empty";
+  const dotCls = item.tplCount > 0 ? "" : "is-empty";
 
   return `<article class="home-storage-card ${isActive ? "active" : ""}" onclick="selectHomeStorage('${escAttr(item.storage.code)}', event)">
     <div class="hsc-top">
@@ -2992,15 +2992,132 @@ function triggerBrowserPrint(targetKey){
   setTimeout(cleanup, 4000);
 }
 
+/* ================= PRINT QR TEMPLATE (SELF-CONTAINED LINTAS PLATFORM OUTPUT) ================= */
+function parseCycleTimeSeconds(raw){
+  const s = String(raw || "").trim().toLowerCase().replace(",", ".");
+  if(!s) return null;
+  // Format mm:ss (misal 01:15 -> 75 detik)
+  const mmss = s.match(/^(\d{1,2})\s*:\s*(\d{1,2}(?:\.\d+)?)$/);
+  if(mmss){
+    const sec = Number(mmss[1]) * 60 + Number(mmss[2]);
+    return sec > 0 ? Math.round(sec * 100) / 100 : null;
+  }
+  const numMatch = s.match(/(\d+(?:\.\d+)?)/);
+  if(!numMatch) return null;
+  const val = Number(numMatch[1]);
+  if(!isFinite(val) || val <= 0) return null;
+  if(/\b(menit|mnt|min)\b/.test(s)) return Math.round(val * 60 * 100) / 100;
+  return Math.round(val * 100) / 100;
+}
+
+function cleanProsesForQr(templateId){
+  const list = partsOf(templateId);
+  if(!list.length) return "-";
+  const seen = new Set();
+  const names = [];
+  list.forEach(p=>{
+    const nm = normalizeText(p.part);
+    const sz = normalizeText(p.size || "");
+    const label = sz ? `${nm} (${sz})` : nm;
+    if(nm && !seen.has(label)){
+      seen.add(label);
+      names.push(label);
+    }
+  });
+  const joined = names.join(", ") || "-";
+  return joined.length > 84 ? (joined.slice(0, 81) + "...") : joined;
+}
+
+function buildTemplateQrPayload(t, ctInput, fmt){
+  const mode = String(fmt || $("templateQrFormat")?.value || "json").toLowerCase();
+  const buyer = String(t?.buyer || "").trim();
+  const style = String(t?.stylekp || "").trim();
+  const proses = cleanProsesForQr(t?.id);
+  const ctRaw = String(ctInput ?? templateCTValues[t?.id] ?? "").trim();
+  const ctSec = parseCycleTimeSeconds(ctRaw);
+  const ctVal = ctSec !== null ? ctSec : ctRaw;
+  const tid = String(t?.id || "").trim();
+
+  if(mode === "pipe"){
+    const cleanPipe = v => String(v ?? "").replace(/\|/g, "/").trim();
+    return ["CNC1", cleanPipe(buyer), cleanPipe(style), cleanPipe(proses), cleanPipe(ctVal), cleanPipe(tid)].join("|");
+  }
+  const obj = {
+    v: 1,
+    buyer,
+    style,
+    proses,
+    ct: ctVal,
+    id: tid
+  };
+  if(ctSec !== null && ctRaw && String(ctSec) !== ctRaw){
+    obj.ctText = ctRaw;
+  }
+  return JSON.stringify(obj);
+}
+
+// Decoder universal (bisa disalin langsung ke platform Pencatatan Hasil Output)
+function parseTemplateQrPayload(rawText){
+  const txt = String(rawText || "").trim();
+  if(!txt) return null;
+  if(txt.startsWith("{")){
+    try{
+      const j = JSON.parse(txt);
+      const ctSec = typeof j.ct === "number" ? j.ct : parseCycleTimeSeconds(j.ct);
+      return {
+        version: Number(j.v || 1),
+        id: String(j.id || ""),
+        buyer: String(j.buyer || ""),
+        style: String(j.style || j.stylekp || ""),
+        proses: String(j.proses || j.part || ""),
+        ct: j.ct ?? "",
+        ctSeconds: ctSec,
+        targetPerHour: ctSec && ctSec > 0 ? Math.round(3600 / ctSec) : null
+      };
+    }catch(_e){}
+  }
+  if(txt.startsWith("CNC1|")){
+    const [, buyer="", style="", proses="", ct="", id=""] = txt.split("|");
+    const ctSec = parseCycleTimeSeconds(ct);
+    return {
+      version: 1,
+      id,
+      buyer,
+      style,
+      proses,
+      ct: ctSec !== null ? ctSec : ct,
+      ctSeconds: ctSec,
+      targetPerHour: ctSec && ctSec > 0 ? Math.round(3600 / ctSec) : null
+    };
+  }
+  return { version: 0, id: txt, buyer: "", style: "", proses: "", ct: "", ctSeconds: null, targetPerHour: null };
+}
+
+function updateTemplateQrPayloadPreview(){
+  const prev = $("templateQrPayloadPreview");
+  if(!prev) return;
+  const firstPicked = db.templates.find(t=>selectedTemplateQR.has(String(t.id))) || db.templates[0];
+  if(!firstPicked){
+    prev.textContent = "Belum ada data template untuk contoh isi QR.";
+    return;
+  }
+  const sampleCt = String(templateCTValues[firstPicked.id] || "").trim() || "45";
+  const payload = buildTemplateQrPayload(firstPicked, sampleCt);
+  const parsed = parseTemplateQrPayload(payload);
+  const targetInfo = parsed?.targetPerHour ? ` · Estimasi Target Ideal (3600/CT): <b>${parsed.targetPerHour} pcs/jam</b>` : "";
+  prev.innerHTML = `<b>Contoh Isi QR (${payload.length} karakter):</b> <code>${esc(payload)}</code>${targetInfo}`;
+}
+
 function renderTemplateQrSelection(){
   const box=$("templateQrSelection"); if(!box) return;
   const q=($("templateQrSearch")?.value||"").trim().toLowerCase();
   const list=db.templates.filter(t=>!q||`${t.buyer} ${t.stylekp} ${partText(t.id)} ${t.id}`.toLowerCase().includes(q));
   $("templateQrSelectedCount").textContent=selectedTemplateQR.size;
-  if(!list.length){box.innerHTML='<div class="empty">Template tidak ditemukan.</div>';return;}
-  box.innerHTML=list.map(t=>`<div class="qr-check-card template-qr-select-card"><label><input type="checkbox" class="template-qr-check" data-id="${escAttr(t.id)}" ${selectedTemplateQR.has(String(t.id))?"checked":""}><div><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>Proses: ${esc(partText(t.id)||"—")} · ${esc(t.id)}</span></div></label><div class="ct-entry"><label for="ct-${escAttr(t.id)}">CT / Cycle Time</label><input id="ct-${escAttr(t.id)}" class="template-qr-ct-input" data-id="${escAttr(t.id)}" value="${escAttr(templateCTValues[t.id]||"")}" maxlength="30" placeholder="contoh: 45 detik / 00:45"></div></div>`).join("");
-  box.querySelectorAll(".template-qr-check").forEach(el=>el.onchange=()=>{if(el.checked)selectedTemplateQR.add(el.dataset.id);else selectedTemplateQR.delete(el.dataset.id);$("templateQrSelectedCount").textContent=selectedTemplateQR.size;});
-  box.querySelectorAll(".template-qr-ct-input").forEach(el=>el.oninput=()=>{templateCTValues[el.dataset.id]=el.value;});
+  if(!list.length){box.innerHTML='<div class="empty">Template tidak ditemukan.</div>';updateTemplateQrPayloadPreview();return;}
+  box.innerHTML=list.map(t=>`<div class="qr-check-card template-qr-select-card"><label><input type="checkbox" class="template-qr-check" data-id="${escAttr(t.id)}" ${selectedTemplateQR.has(String(t.id))?"checked":""}><div><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>Proses: ${esc(cleanProsesForQr(t.id))} · ${esc(t.id)}</span></div></label><div class="ct-entry"><label for="ct-${escAttr(t.id)}">CT / Cycle Time (detik)</label><input id="ct-${escAttr(t.id)}" class="template-qr-ct-input" data-id="${escAttr(t.id)}" value="${escAttr(templateCTValues[t.id]||"")}" maxlength="30" placeholder="contoh: 45 atau 45 detik"></div></div>`).join("");
+  box.querySelectorAll(".template-qr-check").forEach(el=>el.onchange=()=>{if(el.checked)selectedTemplateQR.add(el.dataset.id);else selectedTemplateQR.delete(el.dataset.id);$("templateQrSelectedCount").textContent=selectedTemplateQR.size;updateTemplateQrPayloadPreview();});
+  box.querySelectorAll(".template-qr-ct-input").forEach(el=>el.oninput=()=>{templateCTValues[el.dataset.id]=el.value;updateTemplateQrPayloadPreview();});
+  updateTemplateQrPayloadPreview();
 }
 function selectAllTemplateQR(on){
   const q=($("templateQrSearch")?.value||"").trim().toLowerCase();
@@ -3017,22 +3134,36 @@ function buildTemplateQrPrint(){
   const list=db.templates.filter(t=>selectedTemplateQR.has(String(t.id)));
   if(!list.length){uiAlert("Pilih minimal satu template untuk dicetak.");return false;}
   const missing=list.filter(t=>!String(templateCTValues[t.id]||"").trim());
-  if(missing.length){uiAlert("Isi CT untuk semua label terpilih. CT tidak disimpan ke database.");return false;}
+  if(missing.length){uiAlert("Isi CT untuk semua label terpilih. CT akan di-embed ke dalam QR dan dicetak pada label.");return false;}
   const area=$("templateQrPrintArea");
+  const fmt=$("templateQrFormat")?.value||"json";
   setTemplateQrPaper();
-  area.innerHTML=list.map((t,i)=>`<article class="template-qr-label"><div class="template-qr-holder" id="template-qr-${i}"></div><div class="template-qr-style">${esc(t.stylekp||"—")}</div><div class="template-qr-process">PROSES: ${esc(partText(t.id)||"—")}</div><div class="template-qr-ct">CT: ${esc(templateCTValues[t.id])}</div><div class="template-qr-id">${esc(t.id)}</div></article>`).join("");
-  list.forEach((t,i)=>{const el=$("template-qr-"+i);if(window.QRCode&&el){try{window.QRCode(el,{text:String(t.id),width:220,height:220,margin:4});}catch(e){el.textContent="QR error";}}else if(el)el.textContent="QR tidak tersedia";});
+  area.innerHTML=list.map((t,i)=>{
+    const prosesTxt = cleanProsesForQr(t.id);
+    return `<article class="template-qr-label"><div class="template-qr-holder" id="template-qr-${i}"></div><div class="template-qr-buyer">${esc(t.buyer||"—")}</div><div class="template-qr-style">${esc(t.stylekp||"—")}</div><div class="template-qr-process">PROSES: ${esc(prosesTxt)}</div><div class="template-qr-ct">CT: ${esc(templateCTValues[t.id])}</div><div class="template-qr-id">${esc(t.id)}</div></article>`;
+  }).join("");
+  list.forEach((t,i)=>{
+    const el=$("template-qr-"+i);
+    const qrPayload=buildTemplateQrPayload(t, templateCTValues[t.id], fmt);
+    if(window.QRCode&&el){
+      try{window.QRCode(el,{text:qrPayload,width:236,height:236,margin:4});}
+      catch(e){el.textContent="QR error";}
+    }else if(el){
+      el.textContent="QR tidak tersedia";
+    }
+  });
   materializeQrImages(area);
+  updateTemplateQrPayloadPreview();
   return true;
 }
 function buildTemplateQrStandaloneHtml(paper){
   const area = $("templateQrPrintArea");
   const isRoll = paper === "58" || paper === "80";
   const labelW = paper === "58" ? "54mm" : "76mm";
-  const qrSize = paper === "58" ? "28mm" : (paper === "80" ? "36mm" : "32mm");
+  const qrSize = paper === "58" ? "30mm" : (paper === "80" ? "38mm" : "34mm");
   const css = isRoll
-    ? `@page{size:${paper}mm auto;margin:1mm}.print-grid{display:block;width:${paper}mm;margin:0 auto}.template-qr-label{width:${labelW};margin:0 auto 2mm;padding:3mm;border:1px solid #111;border-radius:2mm;text-align:center;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1.2mm}.template-qr-label:last-child{page-break-after:auto;break-after:auto}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-style{font-size:11pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:8.5pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:10.5pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`
-    : `@page{size:A4 portrait;margin:8mm}.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;width:100%}.template-qr-label{border:1px solid #111;border-radius:3mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;min-height:68mm}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-style{font-size:12pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:9pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:11pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`;
+    ? `@page{size:${paper}mm auto;margin:1mm}.print-grid{display:block;width:${paper}mm;margin:0 auto}.template-qr-label{width:${labelW};margin:0 auto 2mm;padding:3mm;border:1px solid #111;border-radius:2mm;text-align:center;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1.2mm}.template-qr-label:last-child{page-break-after:auto;break-after:auto}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:8.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:11pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:8.5pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:10.5pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`
+    : `@page{size:A4 portrait;margin:8mm}.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;width:100%}.template-qr-label{border:1px solid #111;border-radius:3mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;min-height:70mm}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:9.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:12pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:9pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:11pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`;
   return buildStandalonePrintHtml("QR Template CNC", css, `<div class="print-grid">${area ? area.innerHTML : ""}</div>`);
 }
 function printTemplateQR(){

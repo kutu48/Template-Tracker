@@ -114,8 +114,8 @@ body{
     display:flex;
     flex-direction:column;
     align-items:center;
-    gap:4px;
-    padding:18px 8px;
+    gap:2px;
+    padding:12px 6px;
     position:sticky;
     top:0;
     height:100vh;
@@ -128,12 +128,12 @@ body{
     position:absolute;
     left:50%;
     top:0;
-    width:46px;
-    height:46px;
-    margin-left:-23px;
-    border-radius:15px;
+    width:40px;
+    height:40px;
+    margin-left:-20px;
+    border-radius:13px;
     background:#ffffff;
-    box-shadow:0 10px 24px rgba(4,16,28,.34);
+    box-shadow:0 8px 20px rgba(4,16,28,.32);
     pointer-events:none;
     opacity:0;
     transition:transform .42s var(--morph-ease),opacity .22s ease;
@@ -142,19 +142,19 @@ body{
   .side-nav button{
     position:relative;
     z-index:1;
-    width:80px;
-    min-height:66px;
-    padding:7px 4px;
-    border-radius:16px;
+    width:82px;
+    min-height:54px;
+    padding:4px 3px;
+    border-radius:14px;
     border:0;
     background:transparent;
-    color:rgba(218,234,248,.74);
+    color:rgba(218,234,248,.76);
     display:flex;
     flex-direction:column;
     align-items:center;
     justify-content:center;
-    gap:5px;
-    font-size:11px;
+    gap:3px;
+    font-size:10.5px;
     font-weight:600;
     letter-spacing:.1px;
     box-shadow:none;
@@ -166,15 +166,15 @@ body{
     border-color:transparent;
   }
   .side-nav button .sn-ic{
-    width:42px;
-    height:42px;
-    border-radius:14px;
+    width:36px;
+    height:36px;
+    border-radius:12px;
     display:flex;
     align-items:center;
     justify-content:center;
     transition:background .28s var(--morph-ease),color .28s var(--morph-ease),box-shadow .28s var(--morph-ease),transform .28s var(--morph-ease);
   }
-  .side-nav button .sn-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .side-nav button .sn-ic svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .side-nav button.active{
     color:#ffffff;
     font-weight:700;
@@ -183,7 +183,7 @@ body{
   .side-nav button.active .sn-ic{
     background:#ffffff;
     color:#0d2b40;
-    box-shadow:0 8px 20px rgba(4,16,28,.28);
+    box-shadow:0 8px 18px rgba(4,16,28,.28);
     transform:scale(1.04);
   }
   .side-nav.morph-ready button.active .sn-ic{
@@ -192,9 +192,11 @@ body{
   }
   .app-shell.with-sidebar .workspace-surface{
     border-radius:28px;
-    border:1px solid rgba(255,255,255,.92);
+    border:1px solid rgba(255,255,255,.94);
     box-shadow:-12px 0 36px rgba(5,18,32,.22),inset 0 1px 0 rgba(255,255,255,.95);
-    overflow:clip;
+  }
+  .app-shell.with-sidebar header.top-navbar{
+    border-radius:27px 27px 0 0;
   }
   .app-shell.with-sidebar ~ .bottom-nav{display:none!important}
   .app-shell.with-sidebar .spacer-bottom{height:24px}
@@ -206,10 +208,11 @@ header.top-navbar{
   top:0;
   z-index:30;
   padding:calc(7px + var(--safe-top)) calc(18px + var(--safe-right)) 7px calc(18px + var(--safe-left));
-  background:rgba(235,243,252,.82);
+  background:rgba(240,246,253,.96);
   backdrop-filter:blur(18px);
   -webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid rgba(255,255,255,.82);
+  border-bottom:1px solid rgba(216,230,246,.88);
+  box-shadow:0 4px 18px rgba(13,38,68,.04);
   transition:padding .22s var(--morph-ease),background .22s ease;
 }
 .app-head{
@@ -592,11 +595,13 @@ body[data-compact-nav="1"] .btn-logout-mini{height:24px!important;min-height:24p
 .status-dot{
   width:8px;
   height:8px;
+  padding:0;
+  border:0;
   border-radius:50%;
   background:var(--good);
 }
 .status-dot.idle{background:#f59e0b}
-.status-dot.empty{background:#94a3b8}
+.status-dot.is-empty{background:#94a3b8}
 
 .feat-tray{
   background:#f1f6fc;
@@ -1528,6 +1533,7 @@ tr:hover td{background:#fafcff}
 .template-qr-print-area{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;background:#fff;color:#000;padding:8mm;width:min(210mm,100%);min-height:120mm;margin:12px auto 0;align-content:start;border:1px solid var(--line);border-radius:14px}
 .template-qr-label{border:1px solid #111;border-radius:3mm;padding:4mm;text-align:center;break-inside:avoid;page-break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;min-height:70mm;font-family:Arial,sans-serif;background:#fff;color:#000}
 .template-qr-label img,.template-qr-label canvas{width:32mm!important;height:32mm!important;display:block}
+.template-qr-buyer{font-size:9.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:#111;line-height:1.15}
 .template-qr-style{font-size:12pt;font-weight:800;line-height:1.2}
 .template-qr-process{font-size:9pt;line-height:1.25;max-width:100%;overflow-wrap:anywhere}
 .template-qr-ct{font-size:11pt;font-weight:800}

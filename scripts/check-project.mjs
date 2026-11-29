@@ -118,6 +118,9 @@ const loginBtnMatches = html.match(/openLoginModal\s*\(/g) || [];
 if (loginBtnMatches.length !== 1 || html.includes('homeGuestBanner') || html.includes('heroQuickBtnsGuest')) {
   throw new Error('public/index.html must keep a single Login button in the navbar only (clean guest dashboard)');
 }
+if (html.includes('id="homeMenuGrid"')) {
+  throw new Error('public/index.html must not render #homeMenuGrid on Dashboard (menus live in #sideNav / #bottomNav)');
+}
 
 for (const needle of [
   '--navy-900',
@@ -158,6 +161,8 @@ for (const needle of [
   'renderHomeStorageSliderHtml',
   'stepHomeStorageSlide',
   'toggleHomeStorageAutoSlide',
+  'buildTemplateQrPayload',
+  'parseTemplateQrPayload',
   'materializeQrImages',
   'Android.printHtml',
   'slice(0, 5)',

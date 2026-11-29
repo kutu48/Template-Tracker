@@ -11,7 +11,7 @@
 <body>
 <div class="app-shell" id="appShell">
 
-  <!-- DESKTOP PETROL-NAVY ICON RAIL (REFERENCE 1) -->
+  <!-- DESKTOP PETROL-NAVY ICON RAIL (SEMUA MENU DI SIDEBAR) -->
   <aside class="side-nav hidden no-print" id="sideNav" aria-label="Navigasi Utama">
     <div class="side-nav-morph" id="sideNavMorphPill" aria-hidden="true"></div>
 
@@ -31,21 +31,41 @@
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></svg></span>
       <span>Akrilik</span>
     </button>
+    <button type="button" data-page="dashboardStorage" onclick="showPage('dashboardStorage')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M7 15v-5M12 15V7M17 15v-3"/></svg></span>
+      <span>Isi Storage</span>
+    </button>
     <button type="button" data-page="storage" onclick="showPage('storage')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M4 7V5a1 1 0 0 1 1-1h2M18 4h2a1 1 0 0 1 1 1v2M21 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1.5"/></svg></span>
-      <span>Storage</span>
+      <span>Scan Meja</span>
     </button>
     <button type="button" data-page="movement" onclick="showPage('movement')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="m17 3 4 4-4 4"/><path d="M3 11V9a2 2 0 0 1 2-2h16"/><path d="m7 21-4-4 4-4"/><path d="M21 13v2a2 2 0 0 1-2 2H3"/></svg></span>
       <span>Movement</span>
     </button>
+    <button type="button" data-page="movementHistory" onclick="showPage('movementHistory')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+      <span>History</span>
+    </button>
     <button type="button" data-page="templateList" onclick="showPage('templateList')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg></span>
-      <span>Template</span>
+      <span>List Tpl</span>
     </button>
     <button type="button" data-page="templateQrPrint" onclick="showPage('templateQrPrint')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
+      <span>QR Tpl</span>
+    </button>
+    <button type="button" data-page="printqr" onclick="showPage('printqr')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M6 9V4h12v5"/><rect x="6" y="14" width="12" height="6" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg></span>
-      <span>Print QR</span>
+      <span>QR Meja</span>
+    </button>
+    <button type="button" data-page="fieldUpdate" onclick="showPage('fieldUpdate')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5Z"/></svg></span>
+      <span>Lapangan</span>
+    </button>
+    <button type="button" data-page="importExisting" onclick="showPage('importExisting')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg></span>
+      <span>Import</span>
     </button>
     <button type="button" data-page="master" onclick="showPage('master')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span>
@@ -54,10 +74,6 @@
     <button type="button" data-page="userManagement" id="sideNavUserManagement" class="hidden" onclick="showPage('userManagement')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
       <span>Users</span>
-    </button>
-    <button type="button" onclick="openMoreMenuModal()">
-      <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span>
-      <span>Lainnya</span>
     </button>
   </aside>
 
@@ -269,21 +285,6 @@
             </div>
             <div id="homeAcrylicSummary"></div>
           </div>
-        </div>
-
-        <div class="menu-grid hidden" id="homeMenuGrid">
-          <div class="menu-card" onclick="showPage('acrylic')"><div class="icon">🧱</div><b>Stok Akrilik</b><span>Input ukuran P×L×T &amp; log pemakaian</span></div>
-          <div class="menu-card" onclick="showPage('templateInput')"><div class="icon">➕</div><b>Input Template</b><span>Multi part, bahan akrilik, sketch</span></div>
-          <div class="menu-card" onclick="showPage('distribution')"><div class="icon">📦</div><b>Distribusi</b><span>Split part/size/qty &amp; anti-duplikat</span></div>
-          <div class="menu-card" onclick="showPage('dashboardStorage')"><div class="icon">📊</div><b>Dashboard Storage</b><span>Isi tiap storage + filter master</span></div>
-          <div class="menu-card" onclick="showPage('storage')"><div class="icon">📷</div><b>Scan / Storage</b><span>Cek isi meja via QR</span></div>
-          <div class="menu-card" onclick="showPage('movement')"><div class="icon">🔁</div><b>Movement</b><span>Pindah antar storage / repair</span></div>
-          <div class="menu-card" onclick="showPage('templateList')"><div class="icon">📋</div><b>List Template</b><span>Cari semua template &amp; sketch</span></div>
-          <div class="menu-card" onclick="showPage('templateQrPrint')"><div class="icon">🏷️</div><b>Print QR Template</b><span>A4 &amp; Thermal 58/80 mm + CT</span></div>
-          <div class="menu-card" onclick="showPage('fieldUpdate')"><div class="icon">🧾</div><b>Update Lapangan</b><span>Klik storage → tambah 10+ template</span></div>
-          <div class="menu-card" onclick="showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b><span>Paste Excel / CSV massal</span></div>
-          <div class="menu-card" onclick="showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Backup</b><span>Storage, QR, server, backup JSON</span></div>
-          <div class="menu-card hidden" id="menuUserManagement" onclick="showPage('userManagement')"><div class="icon">👥</div><b>User Management</b><span>Khusus super admin</span></div>
         </div>
 
         <div class="card movement-menu-card hidden" id="homeRecentMovementsCard" onclick="showPage('movementHistory')">
@@ -500,7 +501,45 @@ ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
       </div>
       </section>
       <section class="page hidden" id="page-printqr"><div class="card no-print"><div class="topline"><h2>Print QR Storage</h2><span class="selected-counter"><span id="qrSelectedCount">0</span> dipilih</span></div><div class="actions"><button onclick="selectAllQR(true)">Pilih Semua</button><button onclick="selectAllQR(false)">Clear</button><select id="qrPerPage" style="width:auto;min-width:110px"><option value="4">4 / A4</option><option selected="" value="8">8 / A4</option><option value="12">12 / A4</option></select><button class="good" onclick="printQR()">🖨️ Print / Simpan PDF</button><button onclick="shareQRWhatsApp()">Share WA</button><button onclick="buildPrintQR()">Preview QR</button><button onclick="showPage('master')">Kembali</button></div><div class="qr-select-panel" id="qrSelection"></div></div><div class="qr-print-area" id="qrPrintArea"></div></section>
-      <section class="page hidden" id="page-templateQrPrint"><div class="card no-print"><div class="topline"><div><h2>Print QR Template</h2><div class="muted">QR berisi ID template. CT diisi untuk setiap label saat cetak dan tidak disimpan ke database.</div></div><span class="selected-counter"><span id="templateQrSelectedCount">0</span> dipilih</span></div><label>Cari Buyer / Style / KP / proses</label><input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, atau Part"/><div class="actions"><button onclick="selectAllTemplateQR(true)">Pilih semua hasil</button><button onclick="selectAllTemplateQR(false)">Kosongkan</button><select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px"><option value="A4">Kertas A4</option><option value="58">Thermal 58 mm</option><option value="80">Thermal 80 mm</option></select><button class="good" onclick="printTemplateQR()">🖨️ Cetak / Simpan PDF</button><button onclick="showPage('home')">Kembali</button></div><div id="templateQrSelection" class="qr-select-panel"></div></div><div id="templateQrPrintArea" class="template-qr-print-area"></div></section>
+      <section class="page hidden" id="page-templateQrPrint">
+        <div class="card no-print">
+          <div class="topline">
+            <div>
+              <h2>Print QR Template (Siap Scan Output Produksi)</h2>
+              <div class="muted">QR menyimpan data mandiri (<b>Buyer, Style/KP, Proses, CT, ID</b>) agar aplikasi <b>Pencatatan Hasil Output</b> di platform terpisah langsung terisi otomatis saat di-scan.</div>
+            </div>
+            <span class="selected-counter"><span id="templateQrSelectedCount">0</span> dipilih</span>
+          </div>
+          <div class="row">
+            <div>
+              <label>Cari Buyer / Style / KP / Proses</label>
+              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, atau Part"/>
+            </div>
+            <div>
+              <label>Format Isi Data QR (Lintas Platform)</label>
+              <select id="templateQrFormat" onchange="updateTemplateQrPayloadPreview()">
+                <option value="json" selected="">JSON Standar — {"v":1,"buyer","style","proses","ct","id"} (Rekomendasi)</option>
+                <option value="pipe">Pipe Ringkas — CNC1|BUYER|STYLE|PROSES|CT|ID (Scanner USB / Excel)</option>
+              </select>
+            </div>
+          </div>
+          <div class="scan-status" id="templateQrPayloadPreview">Contoh isi QR akan tampil otomatis saat memilih template &amp; mengisi CT.</div>
+          <div class="actions">
+            <button onclick="selectAllTemplateQR(true)">Pilih semua hasil</button>
+            <button onclick="selectAllTemplateQR(false)">Kosongkan</button>
+            <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px">
+              <option value="A4">Kertas A4</option>
+              <option value="58">Thermal 58 mm</option>
+              <option value="80">Thermal 80 mm</option>
+            </select>
+            <button type="button" onclick="buildTemplateQrPrint()">👁️ Preview Label</button>
+            <button class="good" onclick="printTemplateQR()">🖨️ Cetak / Simpan PDF</button>
+            <button onclick="showPage('home')">Kembali</button>
+          </div>
+          <div id="templateQrSelection" class="qr-select-panel"></div>
+        </div>
+        <div id="templateQrPrintArea" class="template-qr-print-area"></div>
+      </section>
       <div class="spacer-bottom"></div>
     </main>
   </div>
