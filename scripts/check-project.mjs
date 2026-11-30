@@ -183,6 +183,7 @@ for (const needle of [
   'buildTemplateQrPayload',
   'parseTemplateQrPayload',
   'buildTemplateQrGroups',
+  'buildTemplateQrBuyerTree',
   'persistPrintedTemplateCtRecords',
   'openWebQrScannerModal',
   'registerPwaServiceWorker',

@@ -3317,10 +3317,27 @@ function findSavedTemplateCtRecord(t, partDisplay, partBase, partKey){
   return hit || null;
 }
 
-function buildTemplateQrGroups(queryText){
+let tqrExpandedBuyers = Object.create(null);
+let tqrExpandedStyles = Object.create(null);
+
+function buildTemplateQrGroups(queryText, buyerFilterArg){
   const q = String(queryText ?? ($("templateQrSearch")?.value || "")).trim().toLowerCase();
+  const buyerFilter = normalizeText(buyerFilterArg ?? ($("templateQrBuyerFilter")?.value || ""));
   const groups = [];
+
+  // Cek apakah suatu Buyer + Style/KP sudah punya part bernama asli (agar template kosong duplikat tidak memunculkan baris UMUM palsu)
+  const styleHasNamedParts = new Set();
   db.templates.forEach(t=>{
+    if(partsOf(t.id).length > 0){
+      styleHasNamedParts.add(`${normalizeText(t.buyer || "-")}||${normalizeText(t.stylekp || "-")}`);
+    }
+  });
+
+  db.templates.forEach(t=>{
+    const bNorm = normalizeText(t.buyer || "TANPA BUYER");
+    const sNorm = normalizeText(t.stylekp || "TANPA STYLE");
+    if(buyerFilter && bNorm !== buyerFilter) return;
+
     const rawParts = partsOf(t.id);
     const partMap = new Map();
     if(rawParts.length){
@@ -3334,8 +3351,8 @@ function buildTemplateQrGroups(queryText){
             partKey: pKey,
             templateId: String(t.id),
             id: String(t.id),
-            buyer: String(t.buyer || ""),
-            stylekp: String(t.stylekp || ""),
+            buyer: bNorm,
+            stylekp: sNorm,
             part: nm,
             size: sz,
             partDisplay: disp,
@@ -3347,14 +3364,14 @@ function buildTemplateQrGroups(queryText){
         entry.qty += Math.max(1, Number(p.qty || 1));
         if(p.currentStorage) entry.storages.add(normalizeText(p.currentStorage));
       });
-    }else{
+    }else if(!styleHasNamedParts.has(`${bNorm}||${sNorm}`) || (q && String(t.id).toLowerCase().includes(q))){
       const pKey = `${t.id}::UMUM::`;
       partMap.set(pKey, {
         partKey: pKey,
         templateId: String(t.id),
         id: String(t.id),
-        buyer: String(t.buyer || ""),
-        stylekp: String(t.stylekp || ""),
+        buyer: bNorm,
+        stylekp: sNorm,
         part: "UMUM",
         size: "",
         partDisplay: "UMUM",
@@ -3367,7 +3384,6 @@ function buildTemplateQrGroups(queryText){
     partMap.forEach(it=>{
       const saved = findSavedTemplateCtRecord(t, it.partDisplay, it.part, it.partKey);
       it.savedCtRecord = saved;
-      // Pre-fill otomatis Proses & CT dari catatan Spreadsheet jika belum diubah user
       if(templateProsesValues[it.partKey] === undefined){
         templateProsesValues[it.partKey] = saved?.proses ? String(saved.proses) : it.partDisplay;
       }
@@ -3382,21 +3398,74 @@ function buildTemplateQrGroups(queryText){
       it.ct = String(templateCTValues[it.partKey] ?? templateCTValues[t.id] ?? "").trim();
       it.storageText = it.storages.size ? [...it.storages].join(", ") : "Waiting";
 
-      const hay = `${t.buyer} ${t.stylekp} ${it.partDisplay} ${it.proses} ${t.id}`.toLowerCase();
+      const hay = `${bNorm} ${sNorm} ${it.partDisplay} ${it.proses} ${t.id}`.toLowerCase();
       if(!q || hay.includes(q)){
         items.push(it);
       }
     });
 
     if(items.length){
-      groups.push({ template: t, items });
+      groups.push({ template: t, buyer: bNorm, stylekp: sNorm, items });
     }
   });
   return groups;
 }
 
+// Susun pohon 3 tingkat: Buyer -> Style/KP -> Part (Proses & CT)
+function buildTemplateQrBuyerTree(queryText, buyerFilterArg){
+  const flatGroups = buildTemplateQrGroups(queryText, buyerFilterArg);
+  const buyerMap = new Map();
+
+  flatGroups.forEach(g=>{
+    const bKey = g.buyer;
+    if(!buyerMap.has(bKey)){
+      buyerMap.set(bKey, { buyer: bKey, styleMap: new Map(), items: [] });
+    }
+    const bNode = buyerMap.get(bKey);
+    const sKey = `${bKey}||${g.stylekp}`;
+    if(!bNode.styleMap.has(sKey)){
+      bNode.styleMap.set(sKey, {
+        styleKey: sKey,
+        buyer: bKey,
+        stylekp: g.stylekp,
+        templateIds: new Set(),
+        items: []
+      });
+    }
+    const sNode = bNode.styleMap.get(sKey);
+    sNode.templateIds.add(String(g.template.id));
+    g.items.forEach(it=>{
+      sNode.items.push(it);
+      bNode.items.push(it);
+    });
+  });
+
+  return [...buyerMap.values()]
+    .sort((a, b) => a.buyer.localeCompare(b.buyer))
+    .map(bNode => ({
+      buyer: bNode.buyer,
+      items: bNode.items,
+      styles: [...bNode.styleMap.values()]
+        .sort((a, b) => a.stylekp.localeCompare(b.stylekp))
+        .map(sNode => ({
+          ...sNode,
+          templateIdList: [...sNode.templateIds]
+        }))
+    }));
+}
+
+function syncTemplateQrBuyerFilterOptions(){
+  const sel = $("templateQrBuyerFilter");
+  if(!sel) return;
+  const curVal = normalizeText(sel.value || "");
+  const fullTree = buildTemplateQrBuyerTree("", "");
+  sel.innerHTML = `<option value="">Semua Buyer (${fullTree.length})</option>` + fullTree.map(b =>
+    `<option value="${escAttr(b.buyer)}" ${b.buyer === curVal ? "selected" : ""}>${esc(b.buyer)} (${b.styles.length} Style/KP · ${b.items.length} Part)</option>`
+  ).join("");
+}
+
 function getSelectedTemplateQrItems(){
-  const allGroups = buildTemplateQrGroups("");
+  const allGroups = buildTemplateQrGroups("", "");
   const picked = [];
   allGroups.forEach(g=>{
     g.items.forEach(it=>{
@@ -3501,7 +3570,7 @@ function updateTemplateQrPayloadPreview(){
   const prev = $("templateQrPayloadPreview");
   if(!prev) return;
   const picked = getSelectedTemplateQrItems();
-  const allGroups = buildTemplateQrGroups("");
+  const allGroups = buildTemplateQrGroups("", "");
   const sampleItem = picked[0] || (allGroups[0] && allGroups[0].items[0]) || null;
   if(!sampleItem){
     prev.textContent = "Belum ada data template/part untuk contoh isi QR.";
@@ -3559,92 +3628,245 @@ function renderSavedTemplateCtTable(){
   </table>`;
 }
 
+function toggleTemplateQrBuyerOpen(buyerKey){
+  tqrExpandedBuyers[buyerKey] = !isTemplateQrBuyerOpen(buyerKey, false, 0);
+  renderTemplateQrSelection();
+}
+
+function toggleTemplateQrStyleOpen(styleKey){
+  tqrExpandedStyles[styleKey] = !isTemplateQrStyleOpen(styleKey, false, 0);
+  renderTemplateQrSelection();
+}
+
+function isTemplateQrBuyerOpen(buyerKey, hasActiveFilter, buyerIndex){
+  if(hasActiveFilter) return true;
+  if(typeof tqrExpandedBuyers[buyerKey] === "boolean") return tqrExpandedBuyers[buyerKey];
+  return buyerIndex === 0;
+}
+
+function isTemplateQrStyleOpen(styleKey, hasActiveFilter, styleIndex){
+  if(hasActiveFilter) return true;
+  if(typeof tqrExpandedStyles[styleKey] === "boolean") return tqrExpandedStyles[styleKey];
+  return styleIndex === 0;
+}
+
+function expandAllTemplateQrTree(open){
+  const tree = buildTemplateQrBuyerTree();
+  tree.forEach(b=>{
+    tqrExpandedBuyers[b.buyer] = !!open;
+    b.styles.forEach(s=>{
+      tqrExpandedStyles[s.styleKey] = !!open;
+    });
+  });
+  renderTemplateQrSelection();
+}
+
+function isQrItemPicked(it){
+  return selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(it.templateId));
+}
+
+function setQrItemPicked(it, on){
+  if(selectedTemplateQR.has(String(it.templateId))){
+    const tid = String(it.templateId);
+    selectedTemplateQR.delete(tid);
+    buildTemplateQrGroups("", "").forEach(g=>{
+      if(String(g.template.id) === tid){
+        g.items.forEach(x => selectedTemplateQR.add(x.partKey));
+      }
+    });
+  }
+  if(on) selectedTemplateQR.add(it.partKey);
+  else selectedTemplateQR.delete(it.partKey);
+}
+
+function refreshTemplateQrTreeCheckStates(box, tree){
+  if(!box) return;
+  if($("templateQrSelectedCount")) $("templateQrSelectedCount").textContent = getSelectedTemplateQrItems().length;
+
+  box.querySelectorAll(".tqr-buyer-check").forEach(chk=>{
+    const bNode = tree.find(b => b.buyer === chk.dataset.buyer);
+    if(!bNode) return;
+    const pickedCnt = bNode.items.filter(isQrItemPicked).length;
+    chk.checked = bNode.items.length > 0 && pickedCnt === bNode.items.length;
+    chk.indeterminate = pickedCnt > 0 && pickedCnt < bNode.items.length;
+  });
+
+  box.querySelectorAll(".tqr-style-check").forEach(chk=>{
+    const sk = chk.dataset.skey;
+    let sNode = null;
+    tree.some(b => { sNode = b.styles.find(s => s.styleKey === sk) || null; return !!sNode; });
+    if(!sNode) return;
+    const pickedCnt = sNode.items.filter(isQrItemPicked).length;
+    chk.checked = sNode.items.length > 0 && pickedCnt === sNode.items.length;
+    chk.indeterminate = pickedCnt > 0 && pickedCnt < sNode.items.length;
+  });
+}
+
 function renderTemplateQrSelection(){
   const box = $("templateQrSelection");
   if(!box) return;
-  const groups = buildTemplateQrGroups();
+  syncTemplateQrBuyerFilterOptions();
+
+  const qRaw = String($("templateQrSearch")?.value || "").trim();
+  const bRaw = normalizeText($("templateQrBuyerFilter")?.value || "");
+  const hasActiveFilter = !!(qRaw || bRaw);
+
+  const tree = buildTemplateQrBuyerTree(qRaw, bRaw);
   const pickedNow = getSelectedTemplateQrItems();
   if($("templateQrSelectedCount")) $("templateQrSelectedCount").textContent = pickedNow.length;
   renderSavedTemplateCtTable();
 
-  if(!groups.length){
-    box.innerHTML = '<div class="empty">Template / Part tidak ditemukan.</div>';
+  if(!tree.length){
+    box.innerHTML = '<div class="empty">Buyer / Style / Part tidak ditemukan.</div>';
     updateTemplateQrPayloadPreview();
     return;
   }
 
-  box.innerHTML = groups.map(g=>{
-    const t = g.template;
-    const allChecked = g.items.every(it => selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(t.id)));
-    return `<div class="tqr-group-card">
-      <div class="tqr-group-head">
-        <label class="tqr-group-title">
-          <input type="checkbox" class="tqr-group-check" data-tid="${escAttr(t.id)}" ${allChecked ? "checked" : ""}/>
-          <div>
-            <b>${esc(t.buyer)} · ${esc(t.stylekp)}</b>
-            <small>${g.items.length} Part · ${esc(t.id)}</small>
-          </div>
-        </label>
-        <span class="badge">${g.items.length} Part</span>
+  box.innerHTML = tree.map((bNode, bIdx)=>{
+    const buyerHasPicked = bNode.items.some(isQrItemPicked);
+    const buyerOpen = isTemplateQrBuyerOpen(bNode.buyer, hasActiveFilter, bIdx) || (tqrExpandedBuyers[bNode.buyer] === undefined && buyerHasPicked);
+    const bPickedCount = bNode.items.filter(isQrItemPicked).length;
+    const bAllChecked = bNode.items.length > 0 && bPickedCount === bNode.items.length;
+
+    return `<div class="tqr-buyer-card">
+      <div class="tqr-buyer-head">
+        <div class="tqr-buyer-left">
+          <input type="checkbox" class="tqr-buyer-check" data-buyer="${escAttr(bNode.buyer)}" ${bAllChecked ? "checked" : ""} title="Pilih semua part pada Buyer ${escAttr(bNode.buyer)}"/>
+          <button type="button" class="tqr-acc-toggle tqr-buyer-toggle" data-buyer="${escAttr(bNode.buyer)}">
+            <span class="tqr-chev ${buyerOpen ? "is-open" : ""}">▸</span>
+            <div>
+              <span class="tqr-buyer-title">🏢 ${esc(bNode.buyer)}</span>
+              <small class="tqr-buyer-sub">Klik untuk ${buyerOpen ? "melipat" : "membuka"} daftar Style / KP</small>
+            </div>
+          </button>
+        </div>
+        <div class="tqr-buyer-badges">
+          ${bPickedCount > 0 ? `<span class="tqr-pill-picked">${bPickedCount} dipilih</span>` : ""}
+          <span class="tqr-pill-dark">${bNode.styles.length} Style/KP</span>
+          <span class="tqr-pill-dark">${bNode.items.length} Part</span>
+        </div>
       </div>
-      <div class="tqr-part-list">
-        ${g.items.map((it, idx)=>{
-          const isPicked = selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(t.id));
-          const saved = it.savedCtRecord;
-          const domSafe = `${t.id}-${idx}`.replace(/[^A-Za-z0-9_-]/g, "_");
-          return `<div class="tqr-part-row ${isPicked ? "is-picked" : ""}">
-            <label class="tqr-part-check">
-              <input type="checkbox" class="template-qr-check" data-key="${escAttr(it.partKey)}" data-tid="${escAttr(t.id)}" ${isPicked ? "checked" : ""}/>
-              <div>
-                <div class="tqr-part-name">Part: ${esc(it.partDisplay)}</div>
-                <div class="tqr-part-sub">
-                  <span>Qty ${it.qty} · ${esc(it.storageText)}</span>
-                  ${saved ? `<span class="tqr-saved-pill">✓ CT Tersimpan: ${esc(saved.ct)}</span>` : ""}
-                </div>
+
+      ${buyerOpen ? `<div class="tqr-buyer-body">
+        ${bNode.styles.map((sNode, sIdx)=>{
+          const styleHasPicked = sNode.items.some(isQrItemPicked);
+          const styleOpen = isTemplateQrStyleOpen(sNode.styleKey, hasActiveFilter, sIdx) || (tqrExpandedStyles[sNode.styleKey] === undefined && (bNode.styles.length <= 3 || styleHasPicked));
+          const sPickedCount = sNode.items.filter(isQrItemPicked).length;
+          const sAllChecked = sNode.items.length > 0 && sPickedCount === sNode.items.length;
+
+          return `<div class="tqr-style-card ${styleOpen ? "" : "is-collapsed"}">
+            <div class="tqr-style-head">
+              <div class="tqr-style-left">
+                <input type="checkbox" class="tqr-style-check" data-skey="${escAttr(sNode.styleKey)}" ${sAllChecked ? "checked" : ""} title="Pilih semua part pada Style/KP ${escAttr(sNode.stylekp)}"/>
+                <button type="button" class="tqr-acc-toggle tqr-style-toggle" data-skey="${escAttr(sNode.styleKey)}">
+                  <span class="tqr-chev ${styleOpen ? "is-open" : ""}">▸</span>
+                  <div>
+                    <span class="tqr-style-title">👕 Style / KP: ${esc(sNode.stylekp)}</span>
+                    <small class="tqr-style-sub">${sNode.items.length} Part · ${esc(sNode.templateIdList.join(", "))}</small>
+                  </div>
+                </button>
               </div>
-            </label>
-            <div class="tqr-field">
-              <label for="prs-${domSafe}">Proses (Operasi)</label>
-              <input id="prs-${domSafe}" class="template-qr-proses-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.proses)}" maxlength="80" placeholder="Nama proses part ini"/>
+              <span class="badge">${sPickedCount > 0 ? `${sPickedCount}/${sNode.items.length} dipilih` : `${sNode.items.length} Part`}</span>
             </div>
-            <div class="tqr-field">
-              <label for="ct-${domSafe}">CT Part Ini (detik)</label>
-              <input id="ct-${domSafe}" class="template-qr-ct-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.ct)}" maxlength="30" placeholder="contoh: 45"/>
-            </div>
+
+            ${styleOpen ? `<div class="tqr-part-list">
+              ${sNode.items.map((it, pIdx)=>{
+                const isPicked = isQrItemPicked(it);
+                const saved = it.savedCtRecord;
+                const domSafe = `${it.partKey}-${pIdx}`.replace(/[^A-Za-z0-9_-]/g, "_");
+                return `<div class="tqr-part-row ${isPicked ? "is-picked" : ""}">
+                  <label class="tqr-part-check">
+                    <input type="checkbox" class="template-qr-check" data-key="${escAttr(it.partKey)}" data-tid="${escAttr(it.templateId)}" ${isPicked ? "checked" : ""}/>
+                    <div>
+                      <div class="tqr-part-name">🧩 ${esc(it.partDisplay)}</div>
+                      <div class="tqr-part-sub">
+                        <span>Qty ${it.qty} · ${esc(it.storageText)}</span>
+                        ${saved ? `<span class="tqr-saved-pill">✓ CT Tersimpan: ${esc(saved.ct)}</span>` : ""}
+                      </div>
+                    </div>
+                  </label>
+                  <div class="tqr-field">
+                    <label for="prs-${domSafe}">Proses (Operasi)</label>
+                    <input id="prs-${domSafe}" class="template-qr-proses-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.proses)}" maxlength="80" placeholder="Nama proses part ini"/>
+                  </div>
+                  <div class="tqr-field">
+                    <label for="ct-${domSafe}">CT Part Ini (detik)</label>
+                    <input id="ct-${domSafe}" class="template-qr-ct-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.ct)}" maxlength="30" placeholder="contoh: 45"/>
+                  </div>
+                </div>`;
+              }).join("")}
+            </div>` : ""}
           </div>`;
         }).join("")}
-      </div>
+      </div>` : ""}
     </div>`;
   }).join("");
 
-  box.querySelectorAll(".tqr-group-check").forEach(chk=>{
+  // Set indeterminate states pada checkbox Buyer & Style/KP
+  refreshTemplateQrTreeCheckStates(box, tree);
+
+  // Event: Buka/Lipat Buyer
+  box.querySelectorAll(".tqr-buyer-toggle").forEach(btn=>{
+    btn.onclick = ()=>{
+      const bk = String(btn.dataset.buyer || "");
+      const curNodeIdx = tree.findIndex(b => b.buyer === bk);
+      const curOpen = isTemplateQrBuyerOpen(bk, hasActiveFilter, Math.max(0, curNodeIdx));
+      tqrExpandedBuyers[bk] = !curOpen;
+      renderTemplateQrSelection();
+    };
+  });
+
+  // Event: Buka/Lipat Style/KP
+  box.querySelectorAll(".tqr-style-toggle").forEach(btn=>{
+    btn.onclick = ()=>{
+      const sk = String(btn.dataset.skey || "");
+      let curOpen = true;
+      tree.forEach(b => b.styles.forEach((s, idx) => {
+        if(s.styleKey === sk) curOpen = isTemplateQrStyleOpen(sk, hasActiveFilter, idx);
+      }));
+      tqrExpandedStyles[sk] = !curOpen;
+      renderTemplateQrSelection();
+    };
+  });
+
+  // Event: Centang seluruh Buyer
+  box.querySelectorAll(".tqr-buyer-check").forEach(chk=>{
     chk.onchange = ()=>{
-      const tid = String(chk.dataset.tid || "");
-      selectedTemplateQR.delete(tid);
-      const grp = groups.find(x => String(x.template.id) === tid);
-      if(grp){
-        grp.items.forEach(it=>{
-          if(chk.checked) selectedTemplateQR.add(it.partKey);
-          else selectedTemplateQR.delete(it.partKey);
-        });
+      const bNode = tree.find(b => b.buyer === chk.dataset.buyer);
+      if(bNode){
+        bNode.items.forEach(it => setQrItemPicked(it, chk.checked));
+        if(chk.checked) tqrExpandedBuyers[bNode.buyer] = true;
       }
       renderTemplateQrSelection();
     };
   });
 
+  // Event: Centang seluruh Style/KP
+  box.querySelectorAll(".tqr-style-check").forEach(chk=>{
+    chk.onchange = ()=>{
+      const sk = chk.dataset.skey;
+      tree.forEach(b => b.styles.forEach(s => {
+        if(s.styleKey === sk){
+          s.items.forEach(it => setQrItemPicked(it, chk.checked));
+          if(chk.checked) tqrExpandedStyles[sk] = true;
+        }
+      }));
+      renderTemplateQrSelection();
+    };
+  });
+
+  // Event: Centang per Part
   box.querySelectorAll(".template-qr-check").forEach(el=>{
     el.onchange = ()=>{
       const k = el.dataset.key;
-      const tid = el.dataset.tid;
-      if(selectedTemplateQR.has(tid)){
-        selectedTemplateQR.delete(tid);
-        const grp = groups.find(x => String(x.template.id) === String(tid));
-        if(grp) grp.items.forEach(it => selectedTemplateQR.add(it.partKey));
-      }
-      if(el.checked) selectedTemplateQR.add(k);
+      let targetItem = null;
+      tree.forEach(b => b.items.forEach(it => { if(it.partKey === k) targetItem = it; }));
+      if(targetItem) setQrItemPicked(targetItem, el.checked);
+      else if(el.checked) selectedTemplateQR.add(k);
       else selectedTemplateQR.delete(k);
+
       el.closest(".tqr-part-row")?.classList.toggle("is-picked", el.checked);
-      if($("templateQrSelectedCount")) $("templateQrSelectedCount").textContent = getSelectedTemplateQrItems().length;
+      refreshTemplateQrTreeCheckStates(box, tree);
       updateTemplateQrPayloadPreview();
     };
   });
@@ -3667,8 +3889,10 @@ function renderTemplateQrSelection(){
 }
 
 function selectAllTemplateQR(on){
-  const groups = buildTemplateQrGroups();
-  if(!on && !String($("templateQrSearch")?.value || "").trim()){
+  const qRaw = String($("templateQrSearch")?.value || "").trim();
+  const bRaw = normalizeText($("templateQrBuyerFilter")?.value || "");
+  const groups = buildTemplateQrGroups(qRaw, bRaw);
+  if(!on && !qRaw && !bRaw){
     selectedTemplateQR.clear();
   }else{
     groups.forEach(g=>{

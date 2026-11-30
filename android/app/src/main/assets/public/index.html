@@ -513,15 +513,21 @@ ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
         <div class="card no-print">
           <div class="topline">
             <div>
-              <h2>Print QR Template (Multi-Part · Siap Scan Output Produksi)</h2>
-              <div class="muted">Setiap <b>Part</b> memiliki <b>Proses &amp; CT</b> masing-masing. Saat dicetak, catatan <b>Buyer / Part / Proses / CT</b> otomatis tersimpan ke tab <b>TEMPLATE_CT</b> di Spreadsheet.</div>
+              <h2>Print QR Template (Buyer &rsaquo; Style/KP &rsaquo; Part &amp; CT)</h2>
+              <div class="muted">Dikelompokkan per <b>Buyer &rarr; Style/KP &rarr; Part (Proses &amp; CT)</b>. Saat dicetak, catatan <b>Buyer / Part / Proses / CT</b> otomatis tersimpan ke tab <b>TEMPLATE_CT</b> di Spreadsheet.</div>
             </div>
             <span class="selected-counter"><span id="templateQrSelectedCount">0</span> part dipilih</span>
           </div>
-          <div class="row">
+          <div class="grid">
             <div>
-              <label>Cari Buyer / Style / KP / Part / Proses</label>
-              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, Part, atau Proses"/>
+              <label>1. Filter Buyer</label>
+              <select id="templateQrBuyerFilter" onchange="renderTemplateQrSelection()">
+                <option value="">Semua Buyer</option>
+              </select>
+            </div>
+            <div>
+              <label>2. Cari Style / KP / Part / Proses</label>
+              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Style/KP, Part, atau Proses"/>
             </div>
             <div>
               <label>Format Isi Data QR (Lintas Platform)</label>
@@ -533,9 +539,11 @@ ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
           </div>
           <div class="scan-status" id="templateQrPayloadPreview">Contoh isi QR akan tampil otomatis saat memilih part &amp; mengisi CT.</div>
           <div class="actions">
-            <button type="button" onclick="selectAllTemplateQR(true)">Pilih semua part</button>
+            <button type="button" onclick="selectAllTemplateQR(true)">Pilih semua tampil</button>
             <button type="button" onclick="selectAllTemplateQR(false)">Kosongkan</button>
-            <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px">
+            <button type="button" class="small" onclick="expandAllTemplateQrTree(true)">📂 Buka Semua</button>
+            <button type="button" class="small" onclick="expandAllTemplateQrTree(false)">📁 Lipat Semua</button>
+            <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:155px">
               <option value="A4">Kertas A4</option>
               <option value="58">Thermal 58 mm</option>
               <option value="80">Thermal 80 mm</option>

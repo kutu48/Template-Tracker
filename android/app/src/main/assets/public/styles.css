@@ -1772,45 +1772,151 @@ body[data-ios="1"][data-pwa="1"] .bottom-nav{
 }
 .server-qr-pair-box canvas,.server-qr-pair-box img{margin:8px auto;display:block;border-radius:10px}
 
-/* === MULTI-PART PRINT QR TEMPLATE & CATATAN CT === */
+/* === HIERARKI 3 LEVEL: BUYER > STYLE/KP > PART & CT === */
 .qr-select-panel.tqr-multi-panel{
   display:flex;
   flex-direction:column;
   gap:12px;
 }
-.tqr-group-card{
+.tqr-buyer-card{
   background:#ffffff;
-  border:1px solid #d9e6f6;
+  border:1px solid #cddff4;
   border-radius:18px;
-  padding:13px 15px;
-  box-shadow:0 6px 18px rgba(15,43,82,.04);
+  overflow:hidden;
+  box-shadow:0 8px 22px rgba(13,43,82,.05);
 }
-.tqr-group-head{
+.tqr-buyer-head{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
-  padding-bottom:10px;
-  margin-bottom:10px;
-  border-bottom:1px dashed #dbe7f6;
+  padding:11px 15px;
+  background:linear-gradient(135deg,#0d2b45 0%,#15436b 100%);
+  color:#f8fafc;
 }
-.tqr-group-title{
+.tqr-buyer-left,.tqr-style-left{
   display:flex;
   align-items:center;
   gap:10px;
-  cursor:pointer;
-  margin:0;
+  min-width:0;
+  flex:1;
 }
-.tqr-group-title input[type="checkbox"]{
+.tqr-buyer-left input[type="checkbox"],
+.tqr-style-left input[type="checkbox"]{
   width:18px;
   height:18px;
   min-height:18px;
   margin:0;
+  flex:0 0 18px;
+  cursor:pointer;
+  accent-color:#38bdf8;
+}
+.tqr-style-left input[type="checkbox"]{
   accent-color:#1550c8;
 }
-.tqr-group-title b{font-size:14.5px;color:#0f2647}
-.tqr-group-title small{display:block;font-size:11.5px;color:#64748b;font-weight:500}
+.tqr-acc-toggle{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:2px 4px!important;
+  min-height:0!important;
+  text-align:left;
+  cursor:pointer;
+  flex:1;
+  min-width:0;
+}
+.tqr-buyer-head .tqr-acc-toggle{color:#ffffff}
+.tqr-style-head .tqr-acc-toggle{color:#0f2647}
+.tqr-chev{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:22px;
+  height:22px;
+  border-radius:7px;
+  font-size:12px;
+  font-weight:800;
+  transition:transform .18s ease,background .18s ease;
+}
+.tqr-buyer-head .tqr-chev{background:rgba(255,255,255,.14);color:#e0f2fe}
+.tqr-style-head .tqr-chev{background:#dbeafe;color:#1d4ed8}
+.tqr-chev.is-open{transform:rotate(90deg)}
+.tqr-buyer-title{
+  font-size:14.5px;
+  font-weight:800;
+  letter-spacing:.25px;
+  color:#ffffff;
+}
+.tqr-buyer-sub{
+  display:block;
+  font-size:11.5px;
+  color:#bae6fd;
+  font-weight:500;
+}
+.tqr-buyer-badges{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  align-items:center;
+}
+.tqr-pill-dark{
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:700;
+  background:rgba(255,255,255,.15);
+  color:#f0f9ff;
+}
+.tqr-pill-picked{
+  padding:3px 9px;
+  border-radius:999px;
+  font-size:11px;
+  font-weight:800;
+  background:#38bdf8;
+  color:#082f49;
+}
+.tqr-buyer-body{
+  padding:12px 14px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  background:#f8fbff;
+}
+.tqr-style-card{
+  background:#ffffff;
+  border:1px solid #d9e6f6;
+  border-left:4px solid #2563eb;
+  border-radius:14px;
+  overflow:hidden;
+}
+.tqr-style-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 13px;
+  background:#eff6ff;
+  border-bottom:1px solid #e2ecf9;
+}
+.tqr-style-card.is-collapsed .tqr-style-head{
+  border-bottom:0;
+}
+.tqr-style-title{
+  font-size:13.5px;
+  font-weight:800;
+  color:#0f2647;
+}
+.tqr-style-sub{
+  display:block;
+  font-size:11px;
+  color:#64748b;
+  font-weight:500;
+}
 .tqr-part-list{
+  padding:10px 12px;
   display:flex;
   flex-direction:column;
   gap:8px;
@@ -1821,8 +1927,8 @@ body[data-ios="1"][data-pwa="1"] .bottom-nav{
   gap:10px;
   align-items:end;
   padding:10px 12px;
-  border-radius:14px;
-  background:#f6f9fe;
+  border-radius:13px;
+  background:#f8fafe;
   border:1px solid #e2ecf9;
   transition:border-color .18s,background .18s;
 }
@@ -1893,6 +1999,7 @@ body[data-ios="1"][data-pwa="1"] .bottom-nav{
 }
 @media(max-width:780px){
   .tqr-part-row{grid-template-columns:1fr;gap:8px}
+  .tqr-buyer-head{flex-wrap:wrap}
 }
 
 /* === PRINT CSS: hanya cetak target aktif (tanpa halaman kosong ekstra) === */
