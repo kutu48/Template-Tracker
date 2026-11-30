@@ -249,6 +249,11 @@
     if (res.acrylicLog && res.acrylicLog.id) {
       putVer('ACRLOG', res.acrylicLog.id, '1');
     }
+    if (Array.isArray(res.templateCts)) {
+      res.templateCts.forEach(function (c) {
+        if (c && c.id) putVer('TCT', c.id, c.updatedAt || c.printedAt);
+      });
+    }
   }
 
   function applyOpResultLocally(res, knownMap) {
@@ -289,6 +294,9 @@
     }
     if (res.acrylicLog && res.acrylicLog.id) {
       tasks.push(global.CNCDB.putOne('acrylicLogs', res.acrylicLog));
+    }
+    if (Array.isArray(res.templateCts) && res.templateCts.length) {
+      tasks.push(global.CNCDB.putMany('templateCts', res.templateCts));
     }
     return Promise.all(tasks);
   }
@@ -390,7 +398,7 @@
 
   function sumMergedCounts(m) {
     if (!m) return 0;
-    return (m.storages || 0) + (m.templates || 0) + (m.parts || 0) + (m.movements || 0) + (m.acrylics || 0) + (m.acrylicLogs || 0);
+    return (m.storages || 0) + (m.templates || 0) + (m.parts || 0) + (m.movements || 0) + (m.acrylics || 0) + (m.acrylicLogs || 0) + (m.templateCts || 0);
   }
 
   function pullDelta(full, justPushedVersions) {
@@ -434,7 +442,7 @@
             if (nextRev) metaTasks.push(global.CNCDB.setMeta('lastSyncRev', nextRev));
             return Promise.all(metaTasks).then(function () {
               return {
-                merged: { storages: 0, templates: 0, parts: 0, movements: 0, acrylics: 0, acrylicLogs: 0 },
+                merged: { storages: 0, templates: 0, parts: 0, movements: 0, acrylics: 0, acrylicLogs: 0, templateCts: 0 },
                 pulledCount: 0,
                 unchanged: true,
                 rxBytes: rxBytes,

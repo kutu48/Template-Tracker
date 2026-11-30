@@ -198,6 +198,16 @@ body{
   .app-shell.with-sidebar header.top-navbar{
     border-radius:27px 27px 0 0;
   }
+  .app-shell.with-sidebar header.top-navbar::before{
+    content:"";
+    position:absolute;
+    left:-2px;
+    right:-2px;
+    top:-16px;
+    height:16px;
+    background:#0d2b40;
+    pointer-events:none;
+  }
   .app-shell.with-sidebar ~ .bottom-nav{display:none!important}
   .app-shell.with-sidebar .spacer-bottom{height:24px}
 }
@@ -208,11 +218,9 @@ header.top-navbar{
   top:0;
   z-index:30;
   padding:calc(7px + var(--safe-top)) calc(18px + var(--safe-right)) 7px calc(18px + var(--safe-left));
-  background:rgba(240,246,253,.96);
-  backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid rgba(216,230,246,.88);
-  box-shadow:0 4px 18px rgba(13,38,68,.04);
+  background:#eef5fd;
+  border-bottom:1px solid #d5e4f5;
+  box-shadow:0 4px 18px rgba(13,38,68,.05);
   transition:padding .22s var(--morph-ease),background .22s ease;
 }
 .app-head{
@@ -1763,6 +1771,129 @@ body[data-ios="1"][data-pwa="1"] .bottom-nav{
   border:1px dashed #93c5fd;text-align:center;
 }
 .server-qr-pair-box canvas,.server-qr-pair-box img{margin:8px auto;display:block;border-radius:10px}
+
+/* === MULTI-PART PRINT QR TEMPLATE & CATATAN CT === */
+.qr-select-panel.tqr-multi-panel{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.tqr-group-card{
+  background:#ffffff;
+  border:1px solid #d9e6f6;
+  border-radius:18px;
+  padding:13px 15px;
+  box-shadow:0 6px 18px rgba(15,43,82,.04);
+}
+.tqr-group-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding-bottom:10px;
+  margin-bottom:10px;
+  border-bottom:1px dashed #dbe7f6;
+}
+.tqr-group-title{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  cursor:pointer;
+  margin:0;
+}
+.tqr-group-title input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  min-height:18px;
+  margin:0;
+  accent-color:#1550c8;
+}
+.tqr-group-title b{font-size:14.5px;color:#0f2647}
+.tqr-group-title small{display:block;font-size:11.5px;color:#64748b;font-weight:500}
+.tqr-part-list{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+}
+.tqr-part-row{
+  display:grid;
+  grid-template-columns:minmax(180px,1.15fr) minmax(170px,1.25fr) minmax(135px,.85fr);
+  gap:10px;
+  align-items:end;
+  padding:10px 12px;
+  border-radius:14px;
+  background:#f6f9fe;
+  border:1px solid #e2ecf9;
+  transition:border-color .18s,background .18s;
+}
+.tqr-part-row.is-picked{
+  background:#eef5ff;
+  border-color:#93c5fd;
+}
+.tqr-part-check{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  cursor:pointer;
+  margin:0;
+  align-self:center;
+}
+.tqr-part-check input[type="checkbox"]{
+  width:18px;
+  height:18px;
+  min-height:18px;
+  margin:2px 0 0;
+  accent-color:#1550c8;
+}
+.tqr-part-name{
+  font-weight:700;
+  font-size:13.5px;
+  color:#0f2647;
+  line-height:1.25;
+}
+.tqr-part-sub{
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  align-items:center;
+  margin-top:3px;
+  font-size:11px;
+  color:#64748b;
+}
+.tqr-saved-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:3px;
+  padding:1px 7px;
+  border-radius:999px;
+  background:#dcfce7;
+  color:#166534;
+  font-size:10.5px;
+  font-weight:700;
+}
+.tqr-field label{
+  display:block;
+  font-size:11px;
+  font-weight:700;
+  color:#475569;
+  margin:0 0 4px;
+}
+.tqr-field input{
+  height:38px;
+  min-height:38px;
+  padding:0 10px;
+  font-size:13px;
+  background:#fff;
+}
+.template-qr-part{
+  font-size:9pt;
+  font-weight:800;
+  color:#0f172a;
+  line-height:1.2;
+}
+@media(max-width:780px){
+  .tqr-part-row{grid-template-columns:1fr;gap:8px}
+}
 
 /* === PRINT CSS: hanya cetak target aktif (tanpa halaman kosong ekstra) === */
 @media print{

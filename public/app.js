@@ -6,6 +6,7 @@ let currentUser = null;
 let selectedQR = new Set();
 let selectedTemplateQR = new Set();
 let templateCTValues = Object.create(null);
+let templateProsesValues = Object.create(null);
 let selectedTemplateId = "";
 let distSelections = new Map();
 let distSubmitting = false;
@@ -147,7 +148,7 @@ function userName(){ return currentUser?.username || "system"; }
 function isAdmin(){ return currentUser && ["admin","super_admin"].includes(currentUser.role); }
 function isSuperAdmin(){ return currentUser?.role === "super_admin"; }
 function isAndroidNative(){ return !!(window.Android || window.Capacitor); }
-function emptyDB(){ return {storages:[],templates:[],parts:[],movements:[],acrylics:[],acrylicLogs:[],users:[],masters:{buyers:[],parts:[]}}; }
+function emptyDB(){ return {storages:[],templates:[],parts:[],movements:[],acrylics:[],acrylicLogs:[],templateCts:[],users:[],masters:{buyers:[],parts:[]}}; }
 function roundQty(v){
   const n = Number(v || 0);
   if(!isFinite(n)) return 0;
@@ -335,6 +336,7 @@ function migrateDB(d){
     qtyAvailable: roundQty(a.qtyAvailable != null ? a.qtyAvailable : Math.max(0, Number(a.qtyIn||0) - Number(a.qtyUsed||0)))
   }));
   d.acrylicLogs = (d.acrylicLogs || []).filter(l=>l && l.id);
+  d.templateCts = (d.templateCts || []).filter(c=>c && c.id && !c.deleted);
   d.users = d.users || [];
   d.masters = d.masters || {buyers:[],parts:[]};
 
@@ -456,7 +458,7 @@ async function syncNowManual(full=false){
     const res = await CNCSync.syncNow({ force: true, full: !!full });
     if(res.ok){
       const m = res.merged || {};
-      const pulled = (m.templates||0) + (m.parts||0) + (m.movements||0) + (m.storages||0) + (m.acrylics||0) + (m.acrylicLogs||0);
+      const pulled = (m.templates||0) + (m.parts||0) + (m.movements||0) + (m.storages||0) + (m.acrylics||0) + (m.acrylicLogs||0) + (m.templateCts||0);
       const sizeTxt = CNCSync.formatBytes ? CNCSync.formatBytes(res.rxBytes || 0) : "";
       if((res.pushed || 0) > 0 || pulled > 0 || !dataLoaded){
         await reloadLocalState();
@@ -3260,7 +3262,7 @@ function triggerBrowserPrint(targetKey){
   setTimeout(cleanup, 4000);
 }
 
-/* ================= PRINT QR TEMPLATE (SELF-CONTAINED LINTAS PLATFORM OUTPUT) ================= */
+/* ================= PRINT QR TEMPLATE MULTI-PART & CATATAN CT SPREADSHEET (BUYER/PART/PROSES/CT) ================= */
 function parseCycleTimeSeconds(raw){
   const s = String(raw || "").trim().toLowerCase().replace(",", ".");
   if(!s) return null;
@@ -3296,24 +3298,147 @@ function cleanProsesForQr(templateId){
   return joined.length > 84 ? (joined.slice(0, 81) + "...") : joined;
 }
 
-function buildTemplateQrPayload(t, ctInput, fmt){
+function findSavedTemplateCtRecord(t, partDisplay, partBase, partKey){
+  const list = db.templateCts || [];
+  if(!list.length) return null;
+  const buyer = normalizeText(t?.buyer || "");
+  const stylekp = normalizeText(t?.stylekp || "");
+  const pDisp = normalizeText(partDisplay || "");
+  const pBase = normalizeText(partBase || "");
+
+  // 1. Cocok persis partKey (templateId::part::size)
+  let hit = list.find(c => c.partKey && String(c.partKey) === String(partKey));
+  if(hit) return hit;
+  // 2. Cocok Buyer + Style/KP + Part
+  hit = list.find(c => normalizeText(c.buyer) === buyer && normalizeText(c.stylekp) === stylekp && normalizeText(c.part) === pDisp);
+  if(hit) return hit;
+  // 3. Cocok Buyer + Part (berguna saat Buyer yang sama membuat KP baru dengan part serupa)
+  hit = list.find(c => normalizeText(c.buyer) === buyer && (normalizeText(c.part) === pDisp || (pBase && normalizeText(c.part) === pBase)));
+  return hit || null;
+}
+
+function buildTemplateQrGroups(queryText){
+  const q = String(queryText ?? ($("templateQrSearch")?.value || "")).trim().toLowerCase();
+  const groups = [];
+  db.templates.forEach(t=>{
+    const rawParts = partsOf(t.id);
+    const partMap = new Map();
+    if(rawParts.length){
+      rawParts.forEach(p=>{
+        const nm = normalizeText(p.part || "UMUM");
+        const sz = normalizeText(p.size || "");
+        const disp = sz ? `${nm} (${sz})` : nm;
+        const pKey = `${t.id}::${nm}::${sz}`;
+        if(!partMap.has(pKey)){
+          partMap.set(pKey, {
+            partKey: pKey,
+            templateId: String(t.id),
+            id: String(t.id),
+            buyer: String(t.buyer || ""),
+            stylekp: String(t.stylekp || ""),
+            part: nm,
+            size: sz,
+            partDisplay: disp,
+            qty: 0,
+            storages: new Set()
+          });
+        }
+        const entry = partMap.get(pKey);
+        entry.qty += Math.max(1, Number(p.qty || 1));
+        if(p.currentStorage) entry.storages.add(normalizeText(p.currentStorage));
+      });
+    }else{
+      const pKey = `${t.id}::UMUM::`;
+      partMap.set(pKey, {
+        partKey: pKey,
+        templateId: String(t.id),
+        id: String(t.id),
+        buyer: String(t.buyer || ""),
+        stylekp: String(t.stylekp || ""),
+        part: "UMUM",
+        size: "",
+        partDisplay: "UMUM",
+        qty: 1,
+        storages: new Set(t.currentStorage ? [normalizeText(t.currentStorage)] : [])
+      });
+    }
+
+    const items = [];
+    partMap.forEach(it=>{
+      const saved = findSavedTemplateCtRecord(t, it.partDisplay, it.part, it.partKey);
+      it.savedCtRecord = saved;
+      // Pre-fill otomatis Proses & CT dari catatan Spreadsheet jika belum diubah user
+      if(templateProsesValues[it.partKey] === undefined){
+        templateProsesValues[it.partKey] = saved?.proses ? String(saved.proses) : it.partDisplay;
+      }
+      if(templateCTValues[it.partKey] === undefined){
+        if(saved?.ct){
+          templateCTValues[it.partKey] = String(saved.ct);
+        }else if(templateCTValues[t.id] !== undefined && String(templateCTValues[t.id]).trim()){
+          templateCTValues[it.partKey] = String(templateCTValues[t.id]);
+        }
+      }
+      it.proses = String(templateProsesValues[it.partKey] ?? it.partDisplay).trim() || it.partDisplay;
+      it.ct = String(templateCTValues[it.partKey] ?? templateCTValues[t.id] ?? "").trim();
+      it.storageText = it.storages.size ? [...it.storages].join(", ") : "Waiting";
+
+      const hay = `${t.buyer} ${t.stylekp} ${it.partDisplay} ${it.proses} ${t.id}`.toLowerCase();
+      if(!q || hay.includes(q)){
+        items.push(it);
+      }
+    });
+
+    if(items.length){
+      groups.push({ template: t, items });
+    }
+  });
+  return groups;
+}
+
+function getSelectedTemplateQrItems(){
+  const allGroups = buildTemplateQrGroups("");
+  const picked = [];
+  allGroups.forEach(g=>{
+    g.items.forEach(it=>{
+      if(selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(it.templateId))){
+        picked.push(it);
+      }
+    });
+  });
+  return picked;
+}
+
+function buildTemplateQrPayload(tOrItem, ctInput, fmt, prosesInput){
   const mode = String(fmt || $("templateQrFormat")?.value || "json").toLowerCase();
-  const buyer = String(t?.buyer || "").trim();
-  const style = String(t?.stylekp || "").trim();
-  const proses = cleanProsesForQr(t?.id);
-  const ctRaw = String(ctInput ?? templateCTValues[t?.id] ?? "").trim();
+  const buyer = String(tOrItem?.buyer || "").trim();
+  const style = String(tOrItem?.stylekp || tOrItem?.style || "").trim();
+  const tid = String(tOrItem?.templateId || tOrItem?.id || "").trim();
+  const part = String(tOrItem?.partDisplay || tOrItem?.part || cleanProsesForQr(tid)).trim();
+  const pKey = tOrItem?.partKey || "";
+  const proses = String(
+    prosesInput ??
+    (pKey && templateProsesValues[pKey] !== undefined ? templateProsesValues[pKey] : undefined) ??
+    tOrItem?.proses ??
+    part
+  ).trim() || part;
+  const ctRaw = String(
+    ctInput ??
+    (pKey && templateCTValues[pKey] !== undefined ? templateCTValues[pKey] : undefined) ??
+    templateCTValues[tid] ??
+    ""
+  ).trim();
   const ctSec = parseCycleTimeSeconds(ctRaw);
   const ctVal = ctSec !== null ? ctSec : ctRaw;
-  const tid = String(t?.id || "").trim();
 
   if(mode === "pipe"){
     const cleanPipe = v => String(v ?? "").replace(/\|/g, "/").trim();
-    return ["CNC1", cleanPipe(buyer), cleanPipe(style), cleanPipe(proses), cleanPipe(ctVal), cleanPipe(tid)].join("|");
+    return ["CNC1", cleanPipe(buyer), cleanPipe(style), cleanPipe(part), cleanPipe(proses), cleanPipe(ctVal), cleanPipe(tid)].join("|");
   }
   const obj = {
     v: 1,
     buyer,
     style,
+    part,
     proses,
     ct: ctVal,
     id: tid
@@ -3324,7 +3449,7 @@ function buildTemplateQrPayload(t, ctInput, fmt){
   return JSON.stringify(obj);
 }
 
-// Decoder universal (bisa disalin langsung ke platform Pencatatan Hasil Output)
+// Decoder universal (kompatibel untuk format 6 kolom maupun 7 kolom multi-part)
 function parseTemplateQrPayload(rawText){
   const txt = String(rawText || "").trim();
   if(!txt) return null;
@@ -3332,12 +3457,15 @@ function parseTemplateQrPayload(rawText){
     try{
       const j = JSON.parse(txt);
       const ctSec = typeof j.ct === "number" ? j.ct : parseCycleTimeSeconds(j.ct);
+      const part = String(j.part || j.proses || "");
+      const proses = String(j.proses || j.part || "");
       return {
         version: Number(j.v || 1),
         id: String(j.id || ""),
         buyer: String(j.buyer || ""),
         style: String(j.style || j.stylekp || ""),
-        proses: String(j.proses || j.part || ""),
+        part,
+        proses,
         ct: j.ct ?? "",
         ctSeconds: ctSec,
         targetPerHour: ctSec && ctSec > 0 ? Math.round(3600 / ctSec) : null
@@ -3345,108 +3473,359 @@ function parseTemplateQrPayload(rawText){
     }catch(_e){}
   }
   if(txt.startsWith("CNC1|")){
-    const [, buyer="", style="", proses="", ct="", id=""] = txt.split("|");
+    const tokens = txt.split("|");
+    let buyer="", style="", part="", proses="", ct="", tid="";
+    if(tokens.length >= 7){
+      [, buyer="", style="", part="", proses="", ct="", tid=""] = tokens;
+    }else{
+      [, buyer="", style="", proses="", ct="", tid=""] = tokens;
+      part = proses;
+    }
     const ctSec = parseCycleTimeSeconds(ct);
     return {
       version: 1,
-      id,
+      id: tid,
       buyer,
       style,
+      part,
       proses,
       ct: ctSec !== null ? ctSec : ct,
       ctSeconds: ctSec,
       targetPerHour: ctSec && ctSec > 0 ? Math.round(3600 / ctSec) : null
     };
   }
-  return { version: 0, id: txt, buyer: "", style: "", proses: "", ct: "", ctSeconds: null, targetPerHour: null };
+  return { version: 0, id: txt, buyer: "", style: "", part: "", proses: "", ct: "", ctSeconds: null, targetPerHour: null };
 }
 
 function updateTemplateQrPayloadPreview(){
   const prev = $("templateQrPayloadPreview");
   if(!prev) return;
-  const firstPicked = db.templates.find(t=>selectedTemplateQR.has(String(t.id))) || db.templates[0];
-  if(!firstPicked){
-    prev.textContent = "Belum ada data template untuk contoh isi QR.";
+  const picked = getSelectedTemplateQrItems();
+  const allGroups = buildTemplateQrGroups("");
+  const sampleItem = picked[0] || (allGroups[0] && allGroups[0].items[0]) || null;
+  if(!sampleItem){
+    prev.textContent = "Belum ada data template/part untuk contoh isi QR.";
     return;
   }
-  const sampleCt = String(templateCTValues[firstPicked.id] || "").trim() || "45";
-  const payload = buildTemplateQrPayload(firstPicked, sampleCt);
+  const sampleCt = String(templateCTValues[sampleItem.partKey] || sampleItem.ct || "").trim() || "45";
+  const sampleProses = String(templateProsesValues[sampleItem.partKey] || sampleItem.proses || sampleItem.partDisplay).trim();
+  const payload = buildTemplateQrPayload(sampleItem, sampleCt, undefined, sampleProses);
   const parsed = parseTemplateQrPayload(payload);
   const targetInfo = parsed?.targetPerHour ? ` · Estimasi Target Ideal (3600/CT): <b>${parsed.targetPerHour} pcs/jam</b>` : "";
   prev.innerHTML = `<b>Contoh Isi QR (${payload.length} karakter):</b> <code>${esc(payload)}</code>${targetInfo}`;
 }
 
+function renderSavedTemplateCtTable(){
+  const body = $("templateQrSavedCtBody");
+  const cntEl = $("templateQrSavedCtCount");
+  const rows = [...(db.templateCts || [])].sort((a, b)=>{
+    const ta = Date.parse(b.updatedAt || b.printedAt || "") || 0;
+    const tb = Date.parse(a.updatedAt || a.printedAt || "") || 0;
+    return ta - tb;
+  });
+  if(cntEl) cntEl.textContent = rows.length;
+  if(!body) return;
+  if(!rows.length){
+    body.innerHTML = `<div class="empty">Belum ada catatan CT tercetak. Pilih part di atas lalu klik <b>🖨️ Cetak &amp; Simpan CT</b> (atau <b>💾 Simpan CT</b>) agar tersimpan ke Spreadsheet (Buyer / Part / Proses / CT).</div>`;
+    return;
+  }
+  body.innerHTML = `<table>
+    <thead>
+      <tr>
+        <th>Buyer</th>
+        <th>Part</th>
+        <th>Proses</th>
+        <th>CT</th>
+        <th>Target/Jam</th>
+        <th>Style / KP</th>
+        <th>Dicetak Oleh · Waktu</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${rows.slice(0, 100).map(r=>{
+        const sec = parseCycleTimeSeconds(r.ct);
+        const tgt = sec && sec > 0 ? `${Math.round(3600 / sec)} pcs` : "-";
+        return `<tr>
+          <td><b>${esc(r.buyer)}</b></td>
+          <td>${esc(r.part)}</td>
+          <td>${esc(r.proses || r.part)}</td>
+          <td><b>${esc(r.ct)}${/^\d+(\.\d+)?$/.test(String(r.ct)) ? " dtk" : ""}</b></td>
+          <td>${esc(tgt)}</td>
+          <td>${esc(r.stylekp || "-")}</td>
+          <td class="muted">${esc(r.by || "-")} · ${dateTimeText(r.printedAt || r.updatedAt)}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>`;
+}
+
 function renderTemplateQrSelection(){
-  const box=$("templateQrSelection"); if(!box) return;
-  const q=($("templateQrSearch")?.value||"").trim().toLowerCase();
-  const list=db.templates.filter(t=>!q||`${t.buyer} ${t.stylekp} ${partText(t.id)} ${t.id}`.toLowerCase().includes(q));
-  $("templateQrSelectedCount").textContent=selectedTemplateQR.size;
-  if(!list.length){box.innerHTML='<div class="empty">Template tidak ditemukan.</div>';updateTemplateQrPayloadPreview();return;}
-  box.innerHTML=list.map(t=>`<div class="qr-check-card template-qr-select-card"><label><input type="checkbox" class="template-qr-check" data-id="${escAttr(t.id)}" ${selectedTemplateQR.has(String(t.id))?"checked":""}><div><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>Proses: ${esc(cleanProsesForQr(t.id))} · ${esc(t.id)}</span></div></label><div class="ct-entry"><label for="ct-${escAttr(t.id)}">CT / Cycle Time (detik)</label><input id="ct-${escAttr(t.id)}" class="template-qr-ct-input" data-id="${escAttr(t.id)}" value="${escAttr(templateCTValues[t.id]||"")}" maxlength="30" placeholder="contoh: 45 atau 45 detik"></div></div>`).join("");
-  box.querySelectorAll(".template-qr-check").forEach(el=>el.onchange=()=>{if(el.checked)selectedTemplateQR.add(el.dataset.id);else selectedTemplateQR.delete(el.dataset.id);$("templateQrSelectedCount").textContent=selectedTemplateQR.size;updateTemplateQrPayloadPreview();});
-  box.querySelectorAll(".template-qr-ct-input").forEach(el=>el.oninput=()=>{templateCTValues[el.dataset.id]=el.value;updateTemplateQrPayloadPreview();});
+  const box = $("templateQrSelection");
+  if(!box) return;
+  const groups = buildTemplateQrGroups();
+  const pickedNow = getSelectedTemplateQrItems();
+  if($("templateQrSelectedCount")) $("templateQrSelectedCount").textContent = pickedNow.length;
+  renderSavedTemplateCtTable();
+
+  if(!groups.length){
+    box.innerHTML = '<div class="empty">Template / Part tidak ditemukan.</div>';
+    updateTemplateQrPayloadPreview();
+    return;
+  }
+
+  box.innerHTML = groups.map(g=>{
+    const t = g.template;
+    const allChecked = g.items.every(it => selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(t.id)));
+    return `<div class="tqr-group-card">
+      <div class="tqr-group-head">
+        <label class="tqr-group-title">
+          <input type="checkbox" class="tqr-group-check" data-tid="${escAttr(t.id)}" ${allChecked ? "checked" : ""}/>
+          <div>
+            <b>${esc(t.buyer)} · ${esc(t.stylekp)}</b>
+            <small>${g.items.length} Part · ${esc(t.id)}</small>
+          </div>
+        </label>
+        <span class="badge">${g.items.length} Part</span>
+      </div>
+      <div class="tqr-part-list">
+        ${g.items.map((it, idx)=>{
+          const isPicked = selectedTemplateQR.has(it.partKey) || selectedTemplateQR.has(String(t.id));
+          const saved = it.savedCtRecord;
+          const domSafe = `${t.id}-${idx}`.replace(/[^A-Za-z0-9_-]/g, "_");
+          return `<div class="tqr-part-row ${isPicked ? "is-picked" : ""}">
+            <label class="tqr-part-check">
+              <input type="checkbox" class="template-qr-check" data-key="${escAttr(it.partKey)}" data-tid="${escAttr(t.id)}" ${isPicked ? "checked" : ""}/>
+              <div>
+                <div class="tqr-part-name">Part: ${esc(it.partDisplay)}</div>
+                <div class="tqr-part-sub">
+                  <span>Qty ${it.qty} · ${esc(it.storageText)}</span>
+                  ${saved ? `<span class="tqr-saved-pill">✓ CT Tersimpan: ${esc(saved.ct)}</span>` : ""}
+                </div>
+              </div>
+            </label>
+            <div class="tqr-field">
+              <label for="prs-${domSafe}">Proses (Operasi)</label>
+              <input id="prs-${domSafe}" class="template-qr-proses-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.proses)}" maxlength="80" placeholder="Nama proses part ini"/>
+            </div>
+            <div class="tqr-field">
+              <label for="ct-${domSafe}">CT Part Ini (detik)</label>
+              <input id="ct-${domSafe}" class="template-qr-ct-input" data-key="${escAttr(it.partKey)}" value="${escAttr(it.ct)}" maxlength="30" placeholder="contoh: 45"/>
+            </div>
+          </div>`;
+        }).join("")}
+      </div>
+    </div>`;
+  }).join("");
+
+  box.querySelectorAll(".tqr-group-check").forEach(chk=>{
+    chk.onchange = ()=>{
+      const tid = String(chk.dataset.tid || "");
+      selectedTemplateQR.delete(tid);
+      const grp = groups.find(x => String(x.template.id) === tid);
+      if(grp){
+        grp.items.forEach(it=>{
+          if(chk.checked) selectedTemplateQR.add(it.partKey);
+          else selectedTemplateQR.delete(it.partKey);
+        });
+      }
+      renderTemplateQrSelection();
+    };
+  });
+
+  box.querySelectorAll(".template-qr-check").forEach(el=>{
+    el.onchange = ()=>{
+      const k = el.dataset.key;
+      const tid = el.dataset.tid;
+      if(selectedTemplateQR.has(tid)){
+        selectedTemplateQR.delete(tid);
+        const grp = groups.find(x => String(x.template.id) === String(tid));
+        if(grp) grp.items.forEach(it => selectedTemplateQR.add(it.partKey));
+      }
+      if(el.checked) selectedTemplateQR.add(k);
+      else selectedTemplateQR.delete(k);
+      el.closest(".tqr-part-row")?.classList.toggle("is-picked", el.checked);
+      if($("templateQrSelectedCount")) $("templateQrSelectedCount").textContent = getSelectedTemplateQrItems().length;
+      updateTemplateQrPayloadPreview();
+    };
+  });
+
+  box.querySelectorAll(".template-qr-proses-input").forEach(el=>{
+    el.oninput = ()=>{
+      templateProsesValues[el.dataset.key] = el.value;
+      updateTemplateQrPayloadPreview();
+    };
+  });
+
+  box.querySelectorAll(".template-qr-ct-input").forEach(el=>{
+    el.oninput = ()=>{
+      templateCTValues[el.dataset.key] = el.value;
+      updateTemplateQrPayloadPreview();
+    };
+  });
+
   updateTemplateQrPayloadPreview();
 }
+
 function selectAllTemplateQR(on){
-  const q=($("templateQrSearch")?.value||"").trim().toLowerCase();
-  db.templates.filter(t=>!q||`${t.buyer} ${t.stylekp} ${partText(t.id)} ${t.id}`.toLowerCase().includes(q)).forEach(t=>{if(on)selectedTemplateQR.add(String(t.id));else selectedTemplateQR.delete(String(t.id));});
+  const groups = buildTemplateQrGroups();
+  if(!on && !String($("templateQrSearch")?.value || "").trim()){
+    selectedTemplateQR.clear();
+  }else{
+    groups.forEach(g=>{
+      selectedTemplateQR.delete(String(g.template.id));
+      g.items.forEach(it=>{
+        if(on) selectedTemplateQR.add(it.partKey);
+        else selectedTemplateQR.delete(it.partKey);
+      });
+    });
+  }
   renderTemplateQrSelection();
 }
+
 function setTemplateQrPaper(){
   const area=$("templateQrPrintArea"), paper=$("templateQrPaper")?.value||"A4";
   if(!area)return;
   area.classList.toggle("template-qr-roll",paper!=="A4");
   area.dataset.width=paper==="A4"?"":paper;
 }
+
 function buildTemplateQrPrint(){
-  const list=db.templates.filter(t=>selectedTemplateQR.has(String(t.id)));
-  if(!list.length){uiAlert("Pilih minimal satu template untuk dicetak.");return false;}
-  const missing=list.filter(t=>!String(templateCTValues[t.id]||"").trim());
-  if(missing.length){uiAlert("Isi CT untuk semua label terpilih. CT akan di-embed ke dalam QR dan dicetak pada label.");return false;}
-  const area=$("templateQrPrintArea");
-  const fmt=$("templateQrFormat")?.value||"json";
+  const list = getSelectedTemplateQrItems();
+  if(!list.length){
+    uiAlert("Pilih minimal satu Part Template untuk dicetak.");
+    return false;
+  }
+  const missing = list.filter(it => !String(templateCTValues[it.partKey] ?? it.ct ?? "").trim());
+  if(missing.length){
+    const sampleMiss = missing.slice(0, 3).map(m => `${m.buyer} - ${m.partDisplay}`).join(", ");
+    uiAlert(`Isi CT terlebih dahulu untuk setiap part terpilih (${sampleMiss}${missing.length > 3 ? ", ..." : ""}). Setiap part memiliki CT masing-masing yang akan disimpan ke Spreadsheet.`);
+    return false;
+  }
+  const area = $("templateQrPrintArea");
+  const fmt = $("templateQrFormat")?.value || "json";
   setTemplateQrPaper();
-  area.innerHTML=list.map((t,i)=>{
-    const prosesTxt = cleanProsesForQr(t.id);
-    return `<article class="template-qr-label"><div class="template-qr-holder" id="template-qr-${i}"></div><div class="template-qr-buyer">${esc(t.buyer||"—")}</div><div class="template-qr-style">${esc(t.stylekp||"—")}</div><div class="template-qr-process">PROSES: ${esc(prosesTxt)}</div><div class="template-qr-ct">CT: ${esc(templateCTValues[t.id])}</div><div class="template-qr-id">${esc(t.id)}</div></article>`;
+  area.innerHTML = list.map((it, i)=>{
+    const partTxt = it.partDisplay;
+    const prosesTxt = String(templateProsesValues[it.partKey] ?? it.proses ?? partTxt).trim() || partTxt;
+    const ctTxt = String(templateCTValues[it.partKey] ?? it.ct ?? "").trim();
+    const showSeparateProses = normalizeText(prosesTxt) !== normalizeText(partTxt);
+    return `<article class="template-qr-label">
+      <div class="template-qr-holder" id="template-qr-${i}"></div>
+      <div class="template-qr-buyer">${esc(it.buyer || "—")}</div>
+      <div class="template-qr-style">${esc(it.stylekp || "—")}</div>
+      <div class="template-qr-part">PART: ${esc(partTxt)}</div>
+      ${showSeparateProses ? `<div class="template-qr-process">PROSES: ${esc(prosesTxt)}</div>` : `<div class="template-qr-process">PROSES: ${esc(prosesTxt)}</div>`}
+      <div class="template-qr-ct">CT: ${esc(ctTxt)}</div>
+      <div class="template-qr-id">${esc(it.templateId)}</div>
+    </article>`;
   }).join("");
-  list.forEach((t,i)=>{
-    const el=$("template-qr-"+i);
-    const qrPayload=buildTemplateQrPayload(t, templateCTValues[t.id], fmt);
-    if(window.QRCode&&el){
-      try{window.QRCode(el,{text:qrPayload,width:236,height:236,margin:4});}
-      catch(e){el.textContent="QR error";}
+
+  list.forEach((it, i)=>{
+    const el = $("template-qr-" + i);
+    const prosesTxt = String(templateProsesValues[it.partKey] ?? it.proses ?? it.partDisplay).trim() || it.partDisplay;
+    const ctTxt = String(templateCTValues[it.partKey] ?? it.ct ?? "").trim();
+    const qrPayload = buildTemplateQrPayload(it, ctTxt, fmt, prosesTxt);
+    if(window.QRCode && el){
+      try{ window.QRCode(el, { text: qrPayload, width: 236, height: 236, margin: 4 }); }
+      catch(e){ el.textContent = "QR error"; }
     }else if(el){
-      el.textContent="QR tidak tersedia";
+      el.textContent = "QR tidak tersedia";
     }
   });
   materializeQrImages(area);
   updateTemplateQrPayloadPreview();
   return true;
 }
+
+async function persistPrintedTemplateCtRecords(items, showToastFeedback=false){
+  if(!items || !items.length) return [];
+  const now = nowISO();
+  const by = userName();
+  const existing = db.templateCts || [];
+  const records = items.map(it=>{
+    const buyer = normalizeText(it.buyer);
+    const part = normalizeText(it.partDisplay || it.part);
+    const proses = normalizeText(templateProsesValues[it.partKey] ?? it.proses ?? part) || part;
+    const ctRaw = String(templateCTValues[it.partKey] ?? it.ct ?? "").trim();
+    const ctSec = parseCycleTimeSeconds(ctRaw);
+    const ct = ctSec !== null ? String(ctSec) : ctRaw;
+    const stylekp = normalizeText(it.stylekp || "");
+    const size = normalizeText(it.size || "");
+    const prev = existing.find(c =>
+      (c.partKey && String(c.partKey) === String(it.partKey)) ||
+      (normalizeText(c.buyer) === buyer && normalizeText(c.stylekp) === stylekp && normalizeText(c.part) === part)
+    );
+    return {
+      id: prev?.id || id("CT"),
+      buyer,
+      part,
+      proses,
+      ct,
+      stylekp,
+      size,
+      templateId: String(it.templateId || ""),
+      partKey: String(it.partKey || ""),
+      by,
+      printedAt: now,
+      updatedAt: now,
+      deleted: false
+    };
+  }).filter(r => r.buyer && r.part && r.ct);
+
+  if(!records.length) return [];
+
+  // Update memori lokal & IndexedDB seketika (Offline-First)
+  const byId = new Map((db.templateCts || []).map(r => [String(r.id), r]));
+  records.forEach(r => byId.set(String(r.id), r));
+  db.templateCts = [...byId.values()];
+  await CNCDB.putMany("templateCts", records);
+  await CNCSync.enqueueAndSync("upsertTemplateCtBatch", { records, updatedAt: now });
+  renderSavedTemplateCtTable();
+  if(showToastFeedback){
+    toast(`✓ ${records.length} catatan Buyer/Part/Proses/CT disimpan & disinkronkan ke Spreadsheet`);
+  }
+  return records;
+}
+
+async function saveSelectedTemplateCtManual(){
+  if(!requireLogin("menyimpan catatan CT ke Spreadsheet")) return;
+  const list = getSelectedTemplateQrItems();
+  if(!list.length) return uiAlert("Pilih minimal satu Part Template yang ingin disimpan catatan CT-nya.");
+  const missing = list.filter(it => !String(templateCTValues[it.partKey] ?? it.ct ?? "").trim());
+  if(missing.length) return uiAlert("Isi CT terlebih dahulu untuk semua part terpilih.");
+  await persistPrintedTemplateCtRecords(list, true);
+  renderTemplateQrSelection();
+}
+
 function buildTemplateQrStandaloneHtml(paper){
   const area = $("templateQrPrintArea");
   const isRoll = paper === "58" || paper === "80";
   const labelW = paper === "58" ? "54mm" : "76mm";
   const qrSize = paper === "58" ? "30mm" : (paper === "80" ? "38mm" : "34mm");
   const css = isRoll
-    ? `@page{size:${paper}mm auto;margin:1mm}.print-grid{display:block;width:${paper}mm;margin:0 auto}.template-qr-label{width:${labelW};margin:0 auto 2mm;padding:3mm;border:1px solid #111;border-radius:2mm;text-align:center;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1.2mm}.template-qr-label:last-child{page-break-after:auto;break-after:auto}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:8.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:11pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:8.5pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:10.5pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`
-    : `@page{size:A4 portrait;margin:8mm}.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;width:100%}.template-qr-label{border:1px solid #111;border-radius:3mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4mm;min-height:70mm}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:9.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:12pt;font-weight:800;line-height:1.2}.template-qr-process{font-size:9pt;line-height:1.25;overflow-wrap:anywhere}.template-qr-ct{font-size:11pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`;
+    ? `@page{size:${paper}mm auto;margin:1mm}.print-grid{display:block;width:${paper}mm;margin:0 auto}.template-qr-label{width:${labelW};margin:0 auto 2mm;padding:3mm;border:1px solid #111;border-radius:2mm;text-align:center;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;gap:1.1mm}.template-qr-label:last-child{page-break-after:auto;break-after:auto}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:8.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:10.5pt;font-weight:800;line-height:1.15}.template-qr-part{font-size:8.5pt;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.template-qr-process{font-size:8pt;line-height:1.2;overflow-wrap:anywhere}.template-qr-ct{font-size:10.5pt;font-weight:800}.template-qr-id{font-size:6.8pt;color:#333}`
+    : `@page{size:A4 portrait;margin:8mm}.print-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;width:100%}.template-qr-label{border:1px solid #111;border-radius:3mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.2mm;min-height:72mm}.template-qr-label img{width:${qrSize};height:${qrSize};display:block}.template-qr-buyer{font-size:9.5pt;font-weight:800;letter-spacing:.3px;text-transform:uppercase}.template-qr-style{font-size:11.5pt;font-weight:800;line-height:1.15}.template-qr-part{font-size:9pt;font-weight:800;line-height:1.2;overflow-wrap:anywhere}.template-qr-process{font-size:8.5pt;line-height:1.2;overflow-wrap:anywhere}.template-qr-ct{font-size:11pt;font-weight:800}.template-qr-id{font-size:7pt;color:#333}`;
   return buildStandalonePrintHtml("QR Template CNC", css, `<div class="print-grid">${area ? area.innerHTML : ""}</div>`);
 }
+
 function printTemplateQR(){
   if(!buildTemplateQrPrint()) return;
+  const itemsToSave = getSelectedTemplateQrItems();
+  // Simpan otomatis ke database lokal + antrean Spreadsheet TEMPLATE_CT (buyer/part/proses/ct) tanpa memblokir dialog print!
+  persistPrintedTemplateCtRecords(itemsToSave, false).catch(()=>{});
+
   const paper=$("templateQrPaper")?.value||"A4";
   if(window.Android && typeof window.Android.printHtml === "function"){
     try{
       const html = buildTemplateQrStandaloneHtml(paper);
       window.Android.printHtml(html, "CNC_QR_Template_" + paper, paper);
-      toast("Membuka dialog Print / PDF Android...");
+      toast("Catatan CT disimpan · Membuka dialog Print / PDF Android...");
       return;
     }catch(e){
       uiAlert("Gagal membuka print Android: " + e.message);
     }
   }
+  toast(`✓ Catatan Buyer/Part/Proses/CT disimpan ke Spreadsheet (${itemsToSave.length} part)`);
   let style=$("templateQrPageStyle");if(!style){style=document.createElement("style");style.id="templateQrPageStyle";document.head.appendChild(style);}
   style.textContent=paper==="A4"?'@media print{@page{size:A4 portrait;margin:8mm}.template-qr-print-area{width:100%;min-height:0;padding:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm}}':`@media print{@page{size:${paper}mm auto;margin:1mm}.template-qr-print-area{width:${paper}mm;min-height:0;padding:0;grid-template-columns:1fr;gap:0}.template-qr-label{width:${Number(paper)-4}mm}}`;
   triggerBrowserPrint("templateQr");

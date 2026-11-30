@@ -513,40 +513,51 @@ ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
         <div class="card no-print">
           <div class="topline">
             <div>
-              <h2>Print QR Template (Siap Scan Output Produksi)</h2>
-              <div class="muted">QR menyimpan data mandiri (<b>Buyer, Style/KP, Proses, CT, ID</b>) agar aplikasi <b>Pencatatan Hasil Output</b> di platform terpisah langsung terisi otomatis saat di-scan.</div>
+              <h2>Print QR Template (Multi-Part · Siap Scan Output Produksi)</h2>
+              <div class="muted">Setiap <b>Part</b> memiliki <b>Proses &amp; CT</b> masing-masing. Saat dicetak, catatan <b>Buyer / Part / Proses / CT</b> otomatis tersimpan ke tab <b>TEMPLATE_CT</b> di Spreadsheet.</div>
             </div>
-            <span class="selected-counter"><span id="templateQrSelectedCount">0</span> dipilih</span>
+            <span class="selected-counter"><span id="templateQrSelectedCount">0</span> part dipilih</span>
           </div>
           <div class="row">
             <div>
-              <label>Cari Buyer / Style / KP / Proses</label>
-              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, atau Part"/>
+              <label>Cari Buyer / Style / KP / Part / Proses</label>
+              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Buyer, Style/KP, Part, atau Proses"/>
             </div>
             <div>
               <label>Format Isi Data QR (Lintas Platform)</label>
               <select id="templateQrFormat" onchange="updateTemplateQrPayloadPreview()">
-                <option value="json" selected="">JSON Standar — {"v":1,"buyer","style","proses","ct","id"} (Rekomendasi)</option>
-                <option value="pipe">Pipe Ringkas — CNC1|BUYER|STYLE|PROSES|CT|ID (Scanner USB / Excel)</option>
+                <option value="json" selected="">JSON Standar — {"v":1,"buyer","style","part","proses","ct","id"} (Rekomendasi)</option>
+                <option value="pipe">Pipe Ringkas — CNC1|BUYER|STYLE|PART|PROSES|CT|ID (Scanner USB / Excel)</option>
               </select>
             </div>
           </div>
-          <div class="scan-status" id="templateQrPayloadPreview">Contoh isi QR akan tampil otomatis saat memilih template &amp; mengisi CT.</div>
+          <div class="scan-status" id="templateQrPayloadPreview">Contoh isi QR akan tampil otomatis saat memilih part &amp; mengisi CT.</div>
           <div class="actions">
-            <button onclick="selectAllTemplateQR(true)">Pilih semua hasil</button>
-            <button onclick="selectAllTemplateQR(false)">Kosongkan</button>
+            <button type="button" onclick="selectAllTemplateQR(true)">Pilih semua part</button>
+            <button type="button" onclick="selectAllTemplateQR(false)">Kosongkan</button>
             <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:160px">
               <option value="A4">Kertas A4</option>
               <option value="58">Thermal 58 mm</option>
               <option value="80">Thermal 80 mm</option>
             </select>
             <button type="button" onclick="buildTemplateQrPrint()">👁️ Preview Label</button>
-            <button class="good" onclick="printTemplateQR()">🖨️ Cetak / Simpan PDF</button>
-            <button onclick="showPage('home')">Kembali</button>
+            <button type="button" onclick="saveSelectedTemplateCtManual()">💾 Simpan CT</button>
+            <button class="good" type="button" onclick="printTemplateQR()">🖨️ Cetak &amp; Simpan CT</button>
+            <button type="button" onclick="showPage('home')">Kembali</button>
           </div>
-          <div id="templateQrSelection" class="qr-select-panel"></div>
+          <div id="templateQrSelection" class="qr-select-panel tqr-multi-panel"></div>
         </div>
         <div id="templateQrPrintArea" class="template-qr-print-area"></div>
+        <div class="card no-print" id="templateQrSavedCtCard" style="margin-top:14px">
+          <div class="topline">
+            <div>
+              <h3 style="margin:0">📒 Catatan CT Tercetak (Spreadsheet: Buyer / Part / Proses / CT)</h3>
+              <div class="muted">Otomatis mengisi ulang nilai Proses &amp; CT saat Anda memilih Buyer &amp; Part yang sama.</div>
+            </div>
+            <span class="selected-counter"><span id="templateQrSavedCtCount">0</span> catatan</span>
+          </div>
+          <div class="table-wrap" id="templateQrSavedCtBody"></div>
+        </div>
       </section>
       <div class="spacer-bottom"></div>
     </main>

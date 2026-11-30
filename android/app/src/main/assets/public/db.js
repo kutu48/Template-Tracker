@@ -6,8 +6,8 @@
   'use strict';
 
   var DB_NAME = 'cnc_template_tracker_v5';
-  var DB_VERSION = 2;
-  var STORES = ['storages', 'templates', 'parts', 'movements', 'acrylics', 'acrylicLogs', 'users', 'sketches', 'outbox', 'meta', 'session'];
+  var DB_VERSION = 3;
+  var STORES = ['storages', 'templates', 'parts', 'movements', 'acrylics', 'acrylicLogs', 'templateCts', 'users', 'sketches', 'outbox', 'meta', 'session'];
 
   var idbInstance = null;
   var memoryFallback = null;
@@ -57,7 +57,7 @@
 
   function keyFieldOf(storeName) {
     if (storeName === 'storages') return 'code';
-    if (storeName === 'templates' || storeName === 'movements' || storeName === 'acrylics' || storeName === 'acrylicLogs') return 'id';
+    if (storeName === 'templates' || storeName === 'movements' || storeName === 'acrylics' || storeName === 'acrylicLogs' || storeName === 'templateCts') return 'id';
     if (storeName === 'parts') return 'partId';
     if (storeName === 'users') return 'username';
     if (storeName === 'sketches') return 'templateId';
@@ -290,7 +290,8 @@
       getAll('users'),
       getAll('outbox'),
       getAll('acrylics'),
-      getAll('acrylicLogs')
+      getAll('acrylicLogs'),
+      getAll('templateCts')
     ]).then(function (res) {
       return {
         storages: res[0],
@@ -300,14 +301,15 @@
         users: res[4],
         outbox: res[5].sort(function (a, b) { return parseMs(a.createdAt) - parseMs(b.createdAt); }),
         acrylics: res[6],
-        acrylicLogs: res[7]
+        acrylicLogs: res[7],
+        templateCts: res[8]
       };
     });
   }
 
   // Merge delta dari server ke IndexedDB memakai aturan konflik:
   // - movements & acrylicLogs: append-only (dedupe UUID id)
-  // - templates, parts, storages, acrylics: update terbaru menang (LWW berdasarkan updatedAt), tidak menimpa record yg masih pending di outbox dengan timestamp lebih baru
+  // - templates, parts, storages, acrylics, templateCts: update terbaru menang (LWW berdasarkan updatedAt), tidak menimpa record yg masih pending di outbox dengan timestamp lebih baru
   function mergeServerDelta(delta, pendingOutbox) {
     delta = delta || {};
     var pendingIds = new Set();
@@ -319,6 +321,7 @@
       if (p.acrylicId) pendingIds.add(String(p.acrylicId));
       if (p.code) pendingIds.add(String(p.code).toUpperCase());
       if (Array.isArray(p.items)) p.items.forEach(function (it) { if (it.templateId) pendingIds.add(String(it.templateId)); });
+      if (Array.isArray(p.records)) p.records.forEach(function (rc) { if (rc && rc.id) pendingIds.add(String(rc.id)); });
     });
 
     function mergeLwwStore(storeName, incomingRows, keyFn) {
@@ -331,8 +334,8 @@
           var k = String(keyFn(inc));
           if (!k) return;
           var loc = localMap.get(k);
-          var incMs = parseMs(inc.updatedAt || inc.createdAt);
-          var locMs = loc ? parseMs(loc.updatedAt || loc.createdAt) : 0;
+          var incMs = parseMs(inc.updatedAt || inc.printedAt || inc.createdAt);
+          var locMs = loc ? parseMs(loc.updatedAt || loc.printedAt || loc.createdAt) : 0;
           // Jika lokal masih punya antrean outbox untuk entitas ini dan timestamp lokal >= server, tahan lokal
           if (loc && pendingIds.has(k) && locMs >= incMs) return;
           if (!loc || incMs >= locMs) {
@@ -358,7 +361,8 @@
       mergeLwwStore('parts', delta.parts, function (r) { return r.partId; }),
       mergeAppendOnlyStore('movements', delta.movements),
       mergeLwwStore('acrylics', delta.acrylics, function (r) { return r.id; }),
-      mergeAppendOnlyStore('acrylicLogs', delta.acrylicLogs)
+      mergeAppendOnlyStore('acrylicLogs', delta.acrylicLogs),
+      mergeLwwStore('templateCts', delta.templateCts, function (r) { return r.id; })
     ]).then(function (counts) {
       return {
         storages: counts[0],
@@ -366,7 +370,8 @@
         parts: counts[2],
         movements: counts[3],
         acrylics: counts[4],
-        acrylicLogs: counts[5]
+        acrylicLogs: counts[5],
+        templateCts: counts[6]
       };
     });
   }
@@ -460,7 +465,8 @@
       getAll('parts'),
       getAll('movements'),
       getAll('acrylics'),
-      getAll('acrylicLogs')
+      getAll('acrylicLogs'),
+      getAll('templateCts')
     ]).then(function (res) {
       var map = {};
       var count = 0;
@@ -473,6 +479,7 @@
       (res[1] || []).forEach(function (t) { add('TPL', t.id, t.updatedAt || t.createdAt); });
       (res[2] || []).forEach(function (p) { add('PRT', p.partId, p.updatedAt || p.createdAt); });
       (res[4] || []).forEach(function (a) { add('ACR', a.id, a.updatedAt || a.createdAt); });
+      (res[6] || []).forEach(function (c) { add('TCT', c.id, c.updatedAt || c.printedAt); });
       (res[3] || []).forEach(function (m) { add('MOV', m.id, '1'); });
       (res[5] || []).forEach(function (l) { add('ACRLOG', l.id, '1'); });
       return { map: map, count: count };
@@ -542,11 +549,12 @@
       getMeta('lastSyncAt', ''),
       getEffectiveConfig(),
       getAll('acrylics'),
-      getAll('acrylicLogs')
+      getAll('acrylicLogs'),
+      getAll('templateCts')
     ]).then(function (res) {
       return {
         format: 'cnc-template-tracker-backup',
-        version: '5.2.0',
+        version: '5.3.0',
         exportedAt: nowIso(),
         lastSyncAt: res[6] || '',
         config: { apiUrl: res[7].apiUrl || '', spreadsheetId: res[7].spreadsheetId || '' },
@@ -558,7 +566,8 @@
           sketches: res[4],
           outbox: res[5],
           acrylics: res[8],
-          acrylicLogs: res[9]
+          acrylicLogs: res[9],
+          templateCts: res[10]
         }
       };
     });
@@ -572,7 +581,7 @@
     var isReplace = mode === 'replace';
     var start = isReplace
       ? Promise.all([
-          Promise.all(['storages', 'templates', 'parts', 'movements', 'sketches', 'outbox', 'acrylics', 'acrylicLogs'].map(clearStore)),
+          Promise.all(['storages', 'templates', 'parts', 'movements', 'sketches', 'outbox', 'acrylics', 'acrylicLogs', 'templateCts'].map(clearStore)),
           deleteOne('meta', 'lastSyncRev')
         ])
       : Promise.resolve();
@@ -587,7 +596,8 @@
           putMany('sketches', d.sketches || []),
           putMany('outbox', d.outbox || []),
           putMany('acrylics', d.acrylics || []),
-          putMany('acrylicLogs', d.acrylicLogs || [])
+          putMany('acrylicLogs', d.acrylicLogs || []),
+          putMany('templateCts', d.templateCts || [])
         ]);
       }
       return mergeServerDelta(d, []).then(function () {
@@ -621,7 +631,8 @@
         parts: (d.parts || []).length,
         movements: (d.movements || []).length,
         acrylics: (d.acrylics || []).length,
-        acrylicLogs: (d.acrylicLogs || []).length
+        acrylicLogs: (d.acrylicLogs || []).length,
+        templateCts: (d.templateCts || []).length
       };
     });
   }

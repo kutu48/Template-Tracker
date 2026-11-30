@@ -34,7 +34,8 @@ const SHEETS = {
   MOVEMENTS: ['id', 'templateId', 'type', 'from', 'to', 'by', 'note', 'at'],
   SKETCHES: ['templateId', 'idx', 'seq', 'chunk', 'updatedAt', 'deleted'],
   ACRYLIC_STOCKS: ['id', 'length', 'width', 'unit', 'thicknessMm', 'color', 'qtyIn', 'qtyUsed', 'qtyAvailable', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted'],
-  ACRYLIC_LOGS: ['id', 'acrylicId', 'templateId', 'sourceType', 'sourceTemplateId', 'qty', 'sizeLabel', 'by', 'note', 'at']
+  ACRYLIC_LOGS: ['id', 'acrylicId', 'templateId', 'sourceType', 'sourceTemplateId', 'qty', 'sizeLabel', 'by', 'note', 'at'],
+  TEMPLATE_CT: ['buyer', 'part', 'proses', 'ct', 'stylekp', 'size', 'templateId', 'partKey', 'by', 'printedAt', 'updatedAt', 'id', 'deleted']
 };
 
 function setup() {
@@ -48,7 +49,7 @@ function setup() {
     version: APP_VERSION,
     migratedSketch: migrated,
     migratedChunks: migratedChunks,
-    message: 'Setup selesai. Spreadsheet (termasuk SESSIONS, ACRYLIC_STOCKS, ACRYLIC_LOGS & soft-delete) + Drive privat siap.'
+    message: 'Setup selesai. Spreadsheet (termasuk SESSIONS, ACRYLIC_STOCKS, ACRYLIC_LOGS, TEMPLATE_CT & soft-delete) + Drive privat siap.'
   });
 }
 
@@ -136,6 +137,9 @@ function doPost(e) {
     }
     if (action === 'deleteAcrylic' || action === 'softDeleteAcrylic') {
       return withWriteLock_(function () { return softDeleteAcrylic_(payload, session); }, 12000);
+    }
+    if (action === 'upsertTemplateCtBatch' || action === 'saveTemplateCt') {
+      return withWriteLock_(function () { return upsertTemplateCtBatch_(payload, session); }, 15000);
     }
     if (action === 'addUser') {
       return withWriteLock_(function () { return addUser_(payload); }, 12000);
@@ -409,7 +413,8 @@ var DATA_SYNC_SHEETS_ = {
   MOVEMENTS: true,
   SKETCHES: true,
   ACRYLIC_STOCKS: true,
-  ACRYLIC_LOGS: true
+  ACRYLIC_LOGS: true,
+  TEMPLATE_CT: true
 };
 var DATA_REV_CACHE_KEY_ = 'CNC_DATA_REV_V52';
 var DATA_REV_PROP_KEY_ = 'CNC_DATA_REV_V52';
@@ -447,7 +452,7 @@ function syncDelta_(p) {
   var known = (p.knownVersions && typeof p.knownVersions === 'object') ? p.knownVersions : {};
 
   // Fast-path hemat kuota: jika revisi data di CacheService belum berubah sejak sync terakhir klien,
-  // langsung balas ~120 byte tanpa membaca 7 tab Spreadsheet sama sekali!
+  // langsung balas ~120 byte tanpa membaca tab Spreadsheet sama sekali!
   var cachedRev = getCachedDataRevision_();
   if (isDelta && clientRev && cachedRev && clientRev === cachedRev) {
     return json_({
@@ -464,7 +469,8 @@ function syncDelta_(p) {
         parts: [],
         movements: [],
         acrylics: [],
-        acrylicLogs: []
+        acrylicLogs: [],
+        templateCts: []
       }
     });
   }
@@ -476,6 +482,7 @@ function syncDelta_(p) {
   var allMovements = read_('MOVEMENTS');
   var allAcrylics = read_('ACRYLIC_STOCKS');
   var allAcrylicLogs = read_('ACRYLIC_LOGS');
+  var allTemplateCts = read_('TEMPLATE_CT');
   var sketchMeta = getActiveSketchMeta_();
   var activeRev = ensureDataRevision_();
 
@@ -594,7 +601,17 @@ function syncDelta_(p) {
     return true;
   }).map(cleanAcrylicLogRow_);
 
-  var totalItems = storages.length + templates.length + parts.length + movements.length + acrylics.length + acrylicLogs.length;
+  var templateCts = allTemplateCts.filter(function (c) {
+    if (!c.id) return false;
+    var u = Math.max(parseTimeMs_(c.updatedAt), parseTimeMs_(c.printedAt));
+    if (isDelta && u <= sinceMs) return false;
+    var cid = String(c.id);
+    var verIso = toIso_(c.updatedAt || c.printedAt);
+    if (known['TCT:' + cid] && known['TCT:' + cid] === verIso) return false;
+    return true;
+  }).map(cleanTemplateCtRow_);
+
+  var totalItems = storages.length + templates.length + parts.length + movements.length + acrylics.length + acrylicLogs.length + templateCts.length;
 
   return json_({
     ok: true,
@@ -610,7 +627,8 @@ function syncDelta_(p) {
       parts: parts,
       movements: movements,
       acrylics: acrylics,
-      acrylicLogs: acrylicLogs
+      acrylicLogs: acrylicLogs,
+      templateCts: templateCts
     }
   });
 }
@@ -669,6 +687,7 @@ function executeOutboxOp_(opId, type, data, session) {
     else if (type === 'softDeleteStorage' || type === 'deleteStorage') rawOut = softDeleteStorageCore_(data, session);
     else if (type === 'stockInAcrylic' || type === 'upsertAcrylic') rawOut = stockInAcrylicCore_(data, session);
     else if (type === 'softDeleteAcrylic' || type === 'deleteAcrylic') rawOut = softDeleteAcrylicCore_(data, session);
+    else if (type === 'upsertTemplateCtBatch' || type === 'saveTemplateCt') rawOut = upsertTemplateCtBatchCore_(data, session);
     else if (type === 'bulkImportExisting') rawOut = bulkImportExistingCore_(data, session);
     else if (type === 'uploadSketch') rawOut = uploadSketchCore_(data, session);
     else if (type === 'deleteSketch') rawOut = deleteSketchCore_(data, session);
@@ -2300,6 +2319,132 @@ function cleanAcrylicLogRow_(l) {
     by: String(l.by || ''),
     note: String(l.note || ''),
     at: toIso_(l.at)
+  };
+}
+
+function cleanTemplateCtRow_(c) {
+  if (!c) return null;
+  return {
+    id: String(c.id || ''),
+    buyer: norm_(c.buyer),
+    part: norm_(c.part),
+    proses: norm_(c.proses || c.part),
+    ct: String(c.ct === undefined || c.ct === null ? '' : c.ct).trim(),
+    stylekp: norm_(c.stylekp || ''),
+    size: norm_(c.size || ''),
+    templateId: String(c.templateId || ''),
+    partKey: String(c.partKey || ''),
+    by: String(c.by || ''),
+    printedAt: toIso_(c.printedAt || c.updatedAt),
+    updatedAt: toIso_(c.updatedAt || c.printedAt),
+    deleted: isTrue_(c.deleted)
+  };
+}
+
+function upsertTemplateCtBatch_(p, session) {
+  var out = upsertTemplateCtBatchCore_(p, session);
+  out.version = APP_VERSION;
+  return json_(out);
+}
+
+function upsertTemplateCtBatchCore_(p, session) {
+  p = p || {};
+  var rawList = Array.isArray(p.records) ? p.records : (p.buyer || p.part || p.ct ? [p] : []);
+  if (!rawList.length) {
+    return { ok: false, retryable: false, message: 'Tidak ada data catatan CT untuk disimpan.' };
+  }
+  var user = String((session && session.username) || p.by || 'operator');
+  var existingRows = read_('TEMPLATE_CT');
+  var byId = {};
+  var byPartKey = {};
+  var byNaturalKey = {};
+  existingRows.forEach(function (r) {
+    if (r.id) byId[String(r.id)] = r;
+    if (r.partKey) byPartKey[String(r.partKey)] = r;
+    var nk = [norm_(r.buyer), norm_(r.stylekp), norm_(r.part)].join('||');
+    if (nk !== '||||') byNaturalKey[nk] = r;
+  });
+
+  var rowsToAppend = [];
+  var savedList = [];
+  var nowDefault = toIso_(p.updatedAt) || new Date().toISOString();
+
+  rawList.forEach(function (item) {
+    if (!item) return;
+    var buyer = norm_(item.buyer);
+    var part = norm_(item.part);
+    var proses = norm_(item.proses || item.part);
+    var ct = String(item.ct === undefined || item.ct === null ? '' : item.ct).trim();
+    if (!buyer || !part || !ct) return;
+
+    var stylekp = norm_(item.stylekp || item.style || '');
+    var size = norm_(item.size || '');
+    var templateId = String(item.templateId || '').trim();
+    var partKey = String(item.partKey || (templateId ? (templateId + '::' + part + '::' + size) : '')).trim();
+    var incomingIso = toIso_(item.updatedAt) || nowDefault;
+    var printedIso = toIso_(item.printedAt) || incomingIso;
+    var nk = [buyer, stylekp, part].join('||');
+
+    var match = (item.id && byId[String(item.id)]) || (partKey && byPartKey[partKey]) || byNaturalKey[nk] || null;
+    if (match) {
+      if (parseTimeMs_(match.updatedAt) > parseTimeMs_(incomingIso)) {
+        savedList.push(cleanTemplateCtRow_(match));
+        return;
+      }
+      var updatedObj = {
+        buyer: buyer,
+        part: part,
+        proses: proses,
+        ct: ct,
+        stylekp: stylekp,
+        size: size,
+        templateId: templateId || String(match.templateId || ''),
+        partKey: partKey || String(match.partKey || ''),
+        by: String(item.by || user),
+        printedAt: printedIso,
+        updatedAt: incomingIso,
+        id: String(match.id),
+        deleted: isTrue_(item.deleted) ? 'TRUE' : 'FALSE'
+      };
+      update_('TEMPLATE_CT', match._row, updatedObj);
+      Object.assign(match, updatedObj);
+      savedList.push(cleanTemplateCtRow_(updatedObj));
+      return;
+    }
+
+    var recId = String(item.id || ('CT-' + Utilities.getUuid().toUpperCase()));
+    var newObj = {
+      buyer: buyer,
+      part: part,
+      proses: proses,
+      ct: ct,
+      stylekp: stylekp,
+      size: size,
+      templateId: templateId,
+      partKey: partKey,
+      by: String(item.by || user),
+      printedAt: printedIso,
+      updatedAt: incomingIso,
+      id: recId,
+      deleted: 'FALSE'
+    };
+    rowsToAppend.push(newObj);
+    byId[recId] = newObj;
+    if (partKey) byPartKey[partKey] = newObj;
+    byNaturalKey[nk] = newObj;
+    savedList.push(cleanTemplateCtRow_(newObj));
+  });
+
+  if (rowsToAppend.length) {
+    appendRows_('TEMPLATE_CT', rowsToAppend);
+  }
+
+  return {
+    ok: true,
+    status: 'applied',
+    saved: savedList.length,
+    templateCts: savedList,
+    message: 'Catatan CT (' + savedList.length + ' part) tersimpan di Spreadsheet TEMPLATE_CT.'
   };
 }
 

@@ -182,6 +182,8 @@ for (const needle of [
   'toggleHomeStorageAutoSlide',
   'buildTemplateQrPayload',
   'parseTemplateQrPayload',
+  'buildTemplateQrGroups',
+  'persistPrintedTemplateCtRecords',
   'openWebQrScannerModal',
   'registerPwaServiceWorker',
   'showServerPairingQr',
@@ -197,6 +199,7 @@ for (const needle of [
   'outbox',
   'acrylics',
   'acrylicLogs',
+  'templateCts',
   'exportBackupObject',
   'importBackupObject',
   'pickAutoBackupFolder',
@@ -226,6 +229,7 @@ for (const needle of [
   'SESSIONS',
   'ACRYLIC_STOCKS',
   'ACRYLIC_LOGS',
+  'TEMPLATE_CT',
   'TOKEN_TTL_DAYS = 30',
   'MAX_SKETCH_BYTES = 1024 * 1024',
   'DRIVE_FILE:',
@@ -238,6 +242,7 @@ for (const needle of [
   'function verifyPassword_(',
   'function stockInAcrylicCore_(',
   'function softDeleteAcrylicCore_(',
+  'function upsertTemplateCtBatchCore_(',
   'deleted',
 ]) {
   if (!gas.includes(needle)) throw new Error(`Missing backend feature in apps-script/Code.gs: ${needle}`);
