@@ -1790,6 +1790,7 @@ function acrylicBadgeHtml(t){
 
 /* ================= MOVEMENT HISTORY (menu + filter + lazy load) ================= */
 let mhDays = -1;               // -1 = semua periode; hasil tampilan selalu maksimal lima
+let mhOldLoading = false, mhNoMoreOld = false;
 let mhServerRows = null;       // tetap null: history dibaca dari database lokal (IndexedDB)
 let mhShownCount = 30;         // lazy loading: tampilkan bertahap
 const MH_PAGE_SIZE = 30;
@@ -1896,7 +1897,19 @@ function renderMovementHistory(){
           <td>${m.templateId ? `<button class="small" type="button" onclick="openTemplateDetail('${escAttr(m.templateId)}')">Detail</button>` : "-"}</td>
         </tr>`).join("")}
       </tbody>
-    </table>` + (rows.length > mhShownCount ? `<div style="padding:8px"><button class="load-more-btn" type="button" onclick="loadMoreMh()">⬇ Muat ${Math.min(MH_PAGE_SIZE, rows.length - mhShownCount)} lagi (${rows.length - mhShownCount} tersisa)</button></div>` : "");
+    </table>` + (rows.length > mhShownCount ? `<div style="padding:8px"><button class="load-more-btn" type="button" onclick="loadMoreMh()">⬇ Muat ${Math.min(MH_PAGE_SIZE, rows.length - mhShownCount)} lagi (${rows.length - mhShownCount} tersisa)</button></div>` : (mhNoMoreOld ? "" : `<div style="padding:8px"><button class="load-more-btn" type="button" ${mhOldLoading?"disabled":""} onclick="loadOldMovementsFromServer()">${mhOldLoading?"Memuat...":"☁ Muat riwayat lama dari server (200)"}</button></div>`));
+}
+async function loadOldMovementsFromServer(){
+  if(mhOldLoading || !window.CNCSync) return;
+  mhOldLoading = true; renderMovementHistory();
+  try{
+    const oldest = db.movements.reduce((a,m)=>{ const t=Date.parse(m.at||""); return Number.isFinite(t)&&(a===0||t<a)?t:a; },0);
+    const res = await CNCSync.queryPage({ sheet:"MOVEMENTS", limit:200, before: oldest?new Date(oldest).toISOString():"", includeArchive:true });
+    if(res.rows.length) await CNCDB.mergeServerDelta({ movements: res.rows }, []);
+    if(!res.hasMore) mhNoMoreOld = true;
+    if(typeof reloadLocalState==="function") await reloadLocalState();
+  }catch(e){ if(typeof uiAlert==="function") uiAlert("Gagal memuat riwayat lama: "+(e&&e.message||e)); }
+  mhOldLoading = false; mhShownCount += 200; renderMovementHistory();
 }
 const renderMovementHistoryDebounced = debounce(()=>{ mhShownCount=MH_PAGE_SIZE; renderMovementHistory(); }, 200);
 

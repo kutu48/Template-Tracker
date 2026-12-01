@@ -35,6 +35,8 @@ const SHEETS = {
   SKETCHES: ['templateId', 'idx', 'seq', 'chunk', 'updatedAt', 'deleted'],
   ACRYLIC_STOCKS: ['id', 'length', 'width', 'unit', 'thicknessMm', 'color', 'qtyIn', 'qtyUsed', 'qtyAvailable', 'note', 'createdBy', 'createdAt', 'updatedAt', 'deleted'],
   ACRYLIC_LOGS: ['id', 'acrylicId', 'templateId', 'sourceType', 'sourceTemplateId', 'qty', 'sizeLabel', 'by', 'note', 'at'],
+  MOVEMENTS_ARCHIVE: ['id', 'templateId', 'type', 'from', 'to', 'by', 'note', 'at'],
+  ACRYLIC_LOGS_ARCHIVE: ['id', 'acrylicId', 'templateId', 'sourceType', 'sourceTemplateId', 'qty', 'sizeLabel', 'by', 'note', 'at'],
   TEMPLATE_CT: ['buyer', 'part', 'proses', 'ct', 'stylekp', 'size', 'templateId', 'partKey', 'by', 'printedAt', 'updatedAt', 'id', 'deleted']
 };
 
@@ -95,6 +97,9 @@ function doPost(e) {
     }
     if (action === 'logout') return withWriteLock_(function () { return logout_(token); });
     if (action === 'syncDelta') return syncDelta_(payload);
+    if (action === 'bootstrapInit') return bootstrapInit_(payload);
+    if (action === 'queryPage') return queryPage_(payload);
+    if (action === 'getTemplateDetail') return getTemplateDetail_(payload);
     if (action === 'getSketch') return getSketch_(payload);
     if (action === 'listUsers') return listUsers_();
     if (action === 'filterMovements') return filterMovements_(payload);
@@ -565,6 +570,11 @@ function syncDelta_(p) {
     };
   });
 
+  var histLimit = (!isDelta && Number(p.limitHistory) > 0) ? Math.min(2000, Number(p.limitHistory)) : 0;
+  if (histLimit) {
+    allMovements = newestRows_(allMovements, 'at', histLimit);
+    allAcrylicLogs = newestRows_(allAcrylicLogs, 'at', histLimit);
+  }
   var movements = allMovements.filter(function (m) {
     if (!m.id) return false;
     if (isDelta && parseTimeMs_(m.at) <= sinceMs) return false;
@@ -623,6 +633,7 @@ function syncDelta_(p) {
     rev: activeRev,
     serverTime: serverTime,
     compact: !!p.compact,
+    historyLimited: !!histLimit,
     data: (function (d) {
       if (!p.compact) return d;
       var o = {};
@@ -638,6 +649,111 @@ function syncDelta_(p) {
       templateCts: templateCts
     })
   });
+}
+
+function newestRows_(rows, field, n) {
+  if (rows.length <= n) return rows;
+  return rows.slice().sort(function (a, b) { return parseTimeMs_(b[field]) - parseTimeMs_(a[field]); }).slice(0, n);
+}
+
+/* Bootstrap ringan: beberapa KB saja (rev, KPI, storage, dropdown bertingkat, 5 movement terakhir) */
+function bootstrapInit_(p) {
+  var tpls = readExcept_('TEMPLATES', ['sketch']).filter(function (t) { return t.id && !isTrue_(t.deleted); });
+  var parts = read_('TEMPLATE_PARTS').filter(function (x) { return !isTrue_(x.deleted); });
+  var partsByTpl = {};
+  parts.forEach(function (x) { var k = String(x.templateId); (partsByTpl[k] = partsByTpl[k] || []).push(norm_(x.part)); });
+  var tree = {}; // buyer -> style -> [part]
+  tpls.forEach(function (t) {
+    var b = norm_(t.buyer), st = norm_(t.stylekp);
+    tree[b] = tree[b] || {};
+    var arr = tree[b][st] = tree[b][st] || [];
+    (partsByTpl[String(t.id)] || []).forEach(function (pt) { if (arr.indexOf(pt) < 0) arr.push(pt); });
+  });
+  var storages = read_('STORAGES').filter(function (x) { return x.code && !isTrue_(x.deleted); }).map(function (x) {
+    return { code: norm_(x.code), name: String(x.name || ''), area: String(x.area || ''), createdAt: toIso_(x.createdAt), updatedAt: toIso_(x.updatedAt || x.createdAt), deleted: false };
+  });
+  var recent = newestRows_(read_('MOVEMENTS'), 'at', 5).sort(function (a, b) { return parseTimeMs_(b.at) - parseTimeMs_(a.at); }).map(function (m) {
+    return { id: String(m.id), templateId: String(m.templateId || ''), type: String(m.type || '').toUpperCase(), from: String(m.from || ''), to: String(m.to || ''), by: String(m.by || ''), note: String(m.note || ''), at: toIso_(m.at) };
+  });
+  var waiting = 0, dist = 0;
+  tpls.forEach(function (t) { if (String(t.currentStorage || '').trim()) dist++; else waiting++; });
+  return json_({
+    ok: true, version: APP_VERSION, rev: ensureDataRevision_(), serverTime: new Date().toISOString(),
+    kpi: { templates: tpls.length, parts: parts.length, waiting: waiting, distributed: dist },
+    sheets: ['STORAGES', 'TEMPLATES', 'TEMPLATE_PARTS', 'MOVEMENTS', 'ACRYLIC_STOCKS', 'ACRYLIC_LOGS', 'TEMPLATE_CT'],
+    tree: tree,
+    data: { storages: packCompactTable_(storages), movements: packCompactTable_(recent) }
+  });
+}
+
+/* Halaman data dari server: filter + limit (maks 200) + offset; includeArchive=true membaca sheet arsip */
+function queryPage_(p) {
+  p = p || {};
+  var allow = { MOVEMENTS: 'at', ACRYLIC_LOGS: 'at', TEMPLATES: 'updatedAt', TEMPLATE_CT: 'printedAt' };
+  var sheet = String(p.sheet || '');
+  if (!allow[sheet]) return json_({ ok: false, version: APP_VERSION, message: 'Sheet tidak didukung: ' + sheet });
+  var tf = allow[sheet];
+  var limit = Math.max(1, Math.min(200, Number(p.limit || 100)));
+  var offset = Math.max(0, Number(p.offset || 0));
+  var beforeMs = p.before ? parseTimeMs_(p.before) : 0;
+  var q = String(p.q || '').trim().toUpperCase();
+  var f = (p.filter && typeof p.filter === 'object') ? p.filter : {};
+  var rows = read_(sheet);
+  if (p.includeArchive && SHEETS[sheet + '_ARCHIVE']) rows = rows.concat(read_(sheet + '_ARCHIVE'));
+  rows = rows.filter(function (r) {
+    if (sheet === 'TEMPLATES' && isTrue_(r.deleted)) return false;
+    if (beforeMs && parseTimeMs_(r[tf]) >= beforeMs) return false;
+    for (var k in f) { if (f[k] !== '' && norm_(r[k]) !== norm_(f[k])) return false; }
+    if (q) {
+      var hay = Object.keys(r).map(function (k) { return r[k]; }).join(' ').toUpperCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  rows.sort(function (a, b) { return parseTimeMs_(b[tf]) - parseTimeMs_(a[tf]); });
+  var total = rows.length;
+  var page = rows.slice(offset, offset + limit).map(function (r) {
+    var o = {};
+    Object.keys(r).forEach(function (k) { if (k !== '_row' && k !== 'sketch') o[k] = (k === 'at' || /At$/.test(k)) ? toIso_(r[k]) : r[k]; });
+    return o;
+  });
+  return json_({ ok: true, version: APP_VERSION, sheet: sheet, total: total, offset: offset, limit: limit, hasMore: offset + page.length < total, table: packCompactTable_(page) });
+}
+
+/* Detail 1 template + part + movement + stok akrilik terkait dalam satu respons (join via ID) */
+function getTemplateDetail_(p) {
+  var id = String((p && p.templateId) || '').trim();
+  if (!id) return json_({ ok: false, version: APP_VERSION, message: 'templateId wajib' });
+  var t = readExcept_('TEMPLATES', ['sketch']).filter(function (x) { return String(x.id) === id; })[0];
+  if (!t) return json_({ ok: false, version: APP_VERSION, message: 'Template tidak ditemukan' });
+  var parts = read_('TEMPLATE_PARTS').filter(function (x) { return String(x.templateId) === id; });
+  var movs = read_('MOVEMENTS').concat(read_('MOVEMENTS_ARCHIVE')).filter(function (x) { return String(x.templateId) === id; })
+    .sort(function (a, b) { return parseTimeMs_(b.at) - parseTimeMs_(a.at); }).slice(0, 200);
+  var clean = function (r) { var o = {}; Object.keys(r).forEach(function (k) { if (k !== '_row' && k !== 'sketch') o[k] = (k === 'at' || /At$/.test(k)) ? toIso_(r[k]) : r[k]; }); return o; };
+  return json_({ ok: true, version: APP_VERSION, rev: ensureDataRevision_(), template: clean(t), parts: parts.map(clean), movements: movs.map(clean) });
+}
+
+/* Arsip otomatis: pindahkan baris > keepDays hari dari sheet aktif ke *_ARCHIVE (jalankan lewat trigger harian) */
+function archiveOldRows(keepDays) {
+  keepDays = Math.max(30, Number(keepDays) || 180);
+  var cutoff = Date.now() - keepDays * 864e5;
+  var report = {};
+  ['MOVEMENTS', 'ACRYLIC_LOGS'].forEach(function (name) {
+    var lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try {
+      var old = read_(name).filter(function (r) { var t = parseTimeMs_(r.at); return t && t < cutoff; });
+      if (!old.length) { report[name] = 0; return; }
+      appendRows_(name + '_ARCHIVE', old);
+      deleteSheetRows_(name, old.map(function (r) { return r._row; }));
+      report[name] = old.length;
+    } finally { try { lock.releaseLock(); } catch (e) {} }
+  });
+  return report;
+}
+function setupArchiveTrigger() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'archiveOldRows') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('archiveOldRows').timeBased().everyDays(1).atHour(2).create();
 }
 
 /* Format ringkas: nama kolom sekali { cols, rows:[[...]] } (hemat ~50% ukuran) */

@@ -439,12 +439,18 @@
         var reqPayload = {
           since: since,
           compact: true,
+          limitHistory: since ? undefined : 500,
           clientRev: hasKnown ? '' : clientRev,
           knownVersions: hasKnown ? knownVersions : undefined
         };
 
         lastDeltaAttemptMs = Date.now();
-        return postApi('syncDelta', reqPayload, { timeoutMs: 45000 }).then(function (res) {
+        // Cold start: ambil bootstrap ringan dulu (beberapa KB) agar dashboard cepat tampil, lalu sync penuh.
+        var bootPrep = since ? Promise.resolve() : postApi('bootstrapInit', {}, { timeoutMs: 20000 }).then(function (b) {
+          state.bootstrap = { kpi: b.kpi, tree: b.tree, rev: b.rev };
+          return global.CNCDB.mergeServerDelta(unpackCompactData(b.data || {}), remainingOutbox).then(function () { emitState(); });
+        }).catch(function () {});
+        return bootPrep.then(function () { return postApi('syncDelta', reqPayload, { timeoutMs: 45000 }).then(function (res) {
           var rxBytes = Number(res._rxBytes || 0);
           state.lastPullBytes = rxBytes;
           var nextSyncAt = res.serverTime || global.CNCDB.nowIso();
@@ -489,6 +495,7 @@
               };
             });
           });
+        });
         });
       });
     });
@@ -712,6 +719,13 @@
     enqueueAndSync: enqueueAndSync,
     retryAllFailedOutbox: retryAllFailedOutbox,
     fetchSketch: fetchSketch,
+    queryPage: function (payload) {
+      return postApi('queryPage', payload || {}, { timeoutMs: 30000 }).then(function (res) {
+        res.rows = unpackCompactData({ t: res.table }).t || [];
+        return res;
+      });
+    },
+    getTemplateDetail: function (templateId) { return postApi('getTemplateDetail', { templateId: templateId }, { timeoutMs: 30000 }); },
     startAutoSync: startAutoSync,
     stopAutoSync: stopAutoSync
   };
