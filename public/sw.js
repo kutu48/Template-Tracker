@@ -1,9 +1,10 @@
 /*
  * Service Worker Offline-First untuk CNC Template Tracker (iPhone / iPad Safari PWA & HTTPS Web).
- * - Menyimpan seluruh asset lokal di Cache Storage agar aplikasi jalan 100% offline (termasuk Mode Pesawat di iPhone).
+ * - Saat online: Network-First untuk HTML/JS/CSS agar perubahan baru dari GitHub langsung tampil sekali refresh.
+ * - Saat offline / sinyal mati: langsung ambil dari Cache Storage (0ms, jalan 100% di Mode Pesawat).
  * - Melewati semua request POST / Apps Script API sehingga Delta Sync & Outbox tidak pernah ter-cache.
  */
-var CACHE_NAME = 'cnc-template-tracker-pwa-v5.3.0';
+var CACHE_NAME = 'cnc-template-tracker-pwa-v5.3.1';
 var APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -67,24 +68,22 @@ self.addEventListener('fetch', function (event) {
   // Jangan pernah intercept endpoint Google Apps Script / origin eksternal
   if (url.origin !== self.location.origin) return;
 
-  // Stale-While-Revalidate untuk app shell: buka instan 0ms saat offline, perbarui di belakang layar saat online
+  // Network-First dengan fallback Cache instan saat offline agar update GitHub langsung tampil tanpa sangkut cache lama
   event.respondWith(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (cached) {
-        var networkFetch = fetch(req).then(function (res) {
-          if (res && res.status === 200 && (res.type === 'basic' || res.type === 'default')) {
-            cache.put(req, res.clone());
-          }
-          return res;
-        }).catch(function () {
+      return fetch(req).then(function (res) {
+        if (res && res.status === 200 && (res.type === 'basic' || res.type === 'default')) {
+          cache.put(req, res.clone());
+        }
+        return res;
+      }).catch(function () {
+        return cache.match(req, { ignoreSearch: req.mode === 'navigate' }).then(function (cached) {
           if (cached) return cached;
           if (req.mode === 'navigate') {
             return cache.match('./index.html');
           }
           throw new Error('Offline');
         });
-
-        return cached || networkFetch;
       });
     })
   );
