@@ -279,26 +279,26 @@ function anyModalOpen(){
 function openMoreMenuModal(){
   if(!requireLogin("membuka daftar menu lengkap")) return;
   const showInstallCard = !isAndroidNative() && !isStandalonePwa();
-  $("modalTitle").textContent = "☰ Semua Menu Aplikasi";
+  $("modalTitle").textContent = "☰ Semua Menu";
   $("modalContent").innerHTML = `
     <div class="menu-grid" style="margin-bottom:0">
-      <div class="menu-card" onclick="closeModal();showPage('home')"><div class="icon">🏠</div><b>Dashboard Utama</b><span>Ringkasan lokasi &amp; analitik</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('templateInput')"><div class="icon">➕</div><b>Input Template</b><span>Multi part, akrilik, sketch</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('distribution')"><div class="icon">📦</div><b>Distribusi</b><span>Split part/size/qty</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('acrylic')"><div class="icon">🧱</div><b>Stok Akrilik</b><span>Input P×L×T &amp; riwayat</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('storage')"><div class="icon">📷</div><b>Scan / Storage</b><span>Cek isi meja via QR</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('movement')"><div class="icon">🔁</div><b>Movement</b><span>Pindah storage / repair</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('dashboardStorage')"><div class="icon">📊</div><b>Dashboard Storage</b><span>Isi lengkap tiap meja</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('templateList')"><div class="icon">📋</div><b>List Template</b><span>Cari semua template</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('movementHistory')"><div class="icon">🕘</div><b>History Movement</b><span>5 movement terakhir</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('templateQrPrint')"><div class="icon">🏷️</div><b>Print QR Template</b><span>A4 &amp; Thermal 58/80 mm</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('cycleTime')"><div class="icon">⏱️</div><b>Cycle Time</b><span>Buyer / Part / Proses / CT</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('printqr')"><div class="icon">🖨️</div><b>Print QR Storage</b><span>Cetak label meja/storage</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('fieldUpdate')"><div class="icon">🧾</div><b>Update Lapangan</b><span>Tambah cepat per meja</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b><span>Paste Excel / CSV</span></div>
-      <div class="menu-card" onclick="closeModal();showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Backup</b><span>Storage, server, JSON</span></div>
-      ${isSuperAdmin() ? `<div class="menu-card" onclick="closeModal();showPage('userManagement')"><div class="icon">👥</div><b>User Management</b><span>Kelola akun &amp; role</span></div>` : ""}
-      ${showInstallCard ? `<div class="menu-card" onclick="openIosInstallModal()"><div class="icon">📲</div><b>Install di iPhone / HP</b><span>Mode aplikasi full-screen</span></div>` : ""}
+      <div class="menu-card" onclick="closeModal();showPage('home')"><div class="icon">🏠</div><b>Dashboard</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('templateInput')"><div class="icon">➕</div><b>Input Template</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('distribution')"><div class="icon">📦</div><b>Distribusi</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('acrylic')"><div class="icon">🧱</div><b>Stok Akrilik</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('storage')"><div class="icon">📷</div><b>Scan Storage</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('movement')"><div class="icon">🔁</div><b>Movement</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('dashboardStorage')"><div class="icon">📊</div><b>Isi Storage</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('templateList')"><div class="icon">📋</div><b>List Template</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('movementHistory')"><div class="icon">🕘</div><b>History Movement</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('templateQrPrint')"><div class="icon">🏷️</div><b>Print QR Template</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('cycleTime')"><div class="icon">⏱️</div><b>Cycle Time</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('printqr')"><div class="icon">🖨️</div><b>Print QR Storage</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('fieldUpdate')"><div class="icon">🧾</div><b>Update Lapangan</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('importExisting')"><div class="icon">📥</div><b>Import Lapangan</b></div>
+      <div class="menu-card" onclick="closeModal();showPage('master')"><div class="icon">⚙️</div><b>Master &amp; Setting</b></div>
+      ${isSuperAdmin() ? `<div class="menu-card" onclick="closeModal();showPage('userManagement')"><div class="icon">👥</div><b>User Management</b></div>` : ""}
+      ${showInstallCard ? `<div class="menu-card" onclick="openIosInstallModal()"><div class="icon">📲</div><b>Install di HP</b></div>` : ""}
     </div>`;
   openModal();
 }
@@ -1213,11 +1213,32 @@ function renderHome(){
   renderHomeAnalytics();
 
   if(loggedIn && $("recentMovements")){
-    const recent=[...db.movements].sort(movementSortNewest).slice(0,5);
-    $("recentMovements").innerHTML = recent.length ? recent.map(m=>{
-      const t=db.templates.find(x=>x.id===m.templateId) || {};
-      return `<div class="line-item mh-item"><div class="mh-icon">${movementIcon(m.type)}</div><div><b>${esc(m.type)}</b><span>${esc(t.buyer||"")} ${esc(t.stylekp||"")} · ${esc(m.from||"-")} → ${esc(m.to||"-")} · ${dateTimeText(m.at)}</span></div></div>`;
-    }).join("") : `<div class="empty">Belum ada movement terbaru.</div>`;
+    const recent = [...db.movements].sort(movementSortNewest).slice(0, 5);
+    $("recentMovements").innerHTML = recent.length ? `<table class="tqr-clean-table compact-mini-table">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Jenis</th>
+          <th>Buyer · Style/KP</th>
+          <th>Dari &rarr; Tujuan</th>
+          <th>Oleh</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${recent.map(m=>{
+          const t = db.templates.find(x=>x.id===m.templateId) || {};
+          const tplLabel = [t.buyer, t.stylekp].filter(Boolean).join(" · ") || m.templateId || "-";
+          const clickAct = m.templateId ? `onclick="openTemplateDetail('${escAttr(m.templateId)}')"` : `onclick="showPage('movementHistory')"`;
+          return `<tr class="row-clickable" ${clickAct}>
+            <td class="muted">${dateTimeText(m.at)}</td>
+            <td><b>${movementIcon(m.type)} ${esc(m.type)}</b></td>
+            <td class="cell-clip"><b>${esc(tplLabel)}</b></td>
+            <td>${esc(m.from||"-")} &rarr; <b>${esc(m.to||"-")}</b></td>
+            <td>${esc(m.by||"-")}</td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>` : `<div class="empty" style="padding:10px">Belum ada movement terbaru.</div>`;
   }else if($("recentMovements")){
     $("recentMovements").innerHTML = "";
   }
@@ -1377,19 +1398,26 @@ function renderHomeAnalytics(){
       if(picked){
         drillBox.classList.remove("hidden");
         drillBox.innerHTML = `
-          <div class="topline" style="margin-bottom:6px">
-            <div><b>🗄️ ${esc(picked.storage.code)} · ${esc(picked.storage.name||"")}</b><div class="muted">${picked.buyerCount} buyer · ${picked.tplCount} template (${picked.partQty} pcs part)</div></div>
+          <div class="topline" style="margin-bottom:8px">
+            <b>🗄️ ${esc(picked.storage.code)} · ${esc(picked.storage.name||"")} (${picked.tplCount} tpl)</b>
             <div class="actions" style="margin:0">
               <button class="small primary" type="button" onclick="openStorage('${escAttr(picked.storage.code)}')">Detail Penuh</button>
               <button class="small" type="button" onclick="goFieldUpdateStorage('${escAttr(picked.storage.code)}')">+ Update Lapangan</button>
             </div>
           </div>
-          ${picked.tpls.length ? picked.tpls.slice(0,8).map(t=>`
-            <div class="line-item" style="cursor:pointer;background:#fff" onclick="openTemplateDetail('${escAttr(t.id)}')">
-              <b>${esc(t.buyer)} · ${esc(t.stylekp)}</b>
-              <span>${esc(partTextInStorage(t.id, picked.storage.code))}</span>
-            </div>`).join("") + (picked.tpls.length > 8 ? `<div class="muted">+ ${picked.tpls.length - 8} template lainnya — klik Detail Penuh.</div>` : "")
-          : `<div class="muted">Storage ini masih kosong untuk filter saat ini.</div>`}`;
+          ${picked.tpls.length ? `<div class="table-wrap"><table class="tqr-clean-table compact-mini-table">
+            <thead><tr><th>Buyer</th><th>Style / KP</th><th>Part &amp; Qty</th><th>ID</th><th>Aksi</th></tr></thead>
+            <tbody>
+              ${picked.tpls.slice(0, 12).map(t=>`<tr class="row-clickable" onclick="openTemplateDetail('${escAttr(t.id)}')">
+                <td><b>${esc(t.buyer)}</b></td>
+                <td><b>${esc(t.stylekp)}</b></td>
+                <td>${esc(partTextInStorage(t.id, picked.storage.code))}</td>
+                <td class="muted">${esc(t.id)}</td>
+                <td><button class="small" type="button" onclick="event.stopPropagation();openTemplateDetail('${escAttr(t.id)}')">Detail</button></td>
+              </tr>`).join("")}
+            </tbody>
+          </table></div>` + (picked.tpls.length > 12 ? `<div class="muted" style="margin-top:6px">+ ${picked.tpls.length - 12} template lainnya — klik Detail Penuh.</div>` : "")
+          : `<div class="empty" style="padding:10px">Storage ini masih kosong untuk filter saat ini.</div>`}`;
       }else{
         drillBox.classList.add("hidden");
       }
@@ -1444,12 +1472,26 @@ function setAcrThickness(mm){
 }
 function setAcrylicStockFilter(f, el){
   acrylicStockFilter = f || "all";
-  document.querySelectorAll("#acrFilterChips .chip").forEach(c=>c.classList.toggle("active", c===el));
+  if($("acrFilterSelect")) $("acrFilterSelect").value = acrylicStockFilter;
+  if(el) document.querySelectorAll("#acrFilterChips .chip").forEach(c=>c.classList.toggle("active", c===el));
+  renderAcrylicPage();
+}
+function resetAcrylicStockFilter(){
+  acrylicStockFilter = "all";
+  if($("acrFilterSelect")) $("acrFilterSelect").value = "all";
+  if($("acrSearch")) $("acrSearch").value = "";
   renderAcrylicPage();
 }
 function setAcrylicLogFilter(f, el){
   acrylicLogFilter = f || "ALL";
-  document.querySelectorAll("#acrLogFilterChips .chip").forEach(c=>c.classList.toggle("active", c===el));
+  if($("acrLogSelect")) $("acrLogSelect").value = acrylicLogFilter;
+  if(el) document.querySelectorAll("#acrLogFilterChips .chip").forEach(c=>c.classList.toggle("active", c===el));
+  renderAcrylicPage();
+}
+function resetAcrylicLogFilter(){
+  acrylicLogFilter = "ALL";
+  if($("acrLogSelect")) $("acrLogSelect").value = "ALL";
+  if($("acrLogSearch")) $("acrLogSearch").value = "";
   renderAcrylicPage();
 }
 function prefillAcrylicStock(aid){
@@ -1585,44 +1627,89 @@ function renderAcrylicPage(){
     return true;
   }).sort((a,b)=>b.qtyAvailable - a.qtyAvailable || a.thicknessMm - b.thicknessMm);
 
-  $("acrylicStockList").innerHTML = list.length ? list.map(a=>{
-    const pct = a.qtyIn > 0 ? Math.max(0, Math.min(100, Math.round((a.qtyAvailable / a.qtyIn) * 100))) : 0;
-    const barCls = a.qtyAvailable <= 0 ? "bad" : (a.qtyAvailable <= 2 ? "warn" : "good");
-    const statusTag = a.qtyAvailable <= 0 ? `<span class="badge bad">Habis</span>` : (a.qtyAvailable <= 2 ? `<span class="badge warn">Menipis</span>` : `<span class="badge good">Tersedia</span>`);
-    return `<div class="line-item" style="background:#fff">
-      <div class="topline" style="margin-bottom:4px">
-        <div>
-          <b>🧱 ${esc(formatAcrylicSpec(a))} ${statusTag}</b>
-          <span>Masuk: <b>${roundQty(a.qtyIn)}</b> lbr · Terpakai: <b>${roundQty(a.qtyUsed)}</b> lbr · Sisa: <b style="color:var(--navy-800)">${roundQty(a.qtyAvailable)}</b> lbr</span>
-          ${a.note ? `<small>Catatan: ${esc(a.note)} · ID: ${esc(a.id)}</small>` : `<small>ID: ${esc(a.id)} · update ${dateTimeText(a.updatedAt)}</small>`}
-        </div>
-        <div class="actions" style="margin:0">
-          <button class="small primary" type="button" onclick="prefillAcrylicStock('${escAttr(a.id)}')">+ Tambah Stok</button>
-          ${isAdmin() ? `<button class="small bad" type="button" onclick="softDeleteAcrylic('${escAttr(a.id)}')">Hapus</button>` : ""}
-        </div>
-      </div>
-      <div class="chart-track"><div class="chart-fill ${barCls}" style="width:${pct}%"></div></div>
-    </div>`;
-  }).join("") : `<div class="empty">Belum ada data stok akrilik sesuai filter.</div>`;
+  $("acrylicStockList").innerHTML = list.length ? `<table class="tqr-clean-table">
+    <thead>
+      <tr>
+        <th>Spesifikasi Akrilik</th>
+        <th>Masuk</th>
+        <th>Terpakai</th>
+        <th>Sisa</th>
+        <th>Status</th>
+        <th>Catatan</th>
+        <th>Aksi</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${list.map(a=>{
+        const statusTag = a.qtyAvailable <= 0 ? `<span class="badge bad">Habis</span>` : (a.qtyAvailable <= 2 ? `<span class="badge warn">Menipis</span>` : `<span class="badge good">Tersedia</span>`);
+        return `<tr>
+          <td><b>🧱 ${esc(formatAcrylicSpec(a))}</b><span class="tqr-part-meta">${esc(a.id)}</span></td>
+          <td>${roundQty(a.qtyIn)} lbr</td>
+          <td>${roundQty(a.qtyUsed)} lbr</td>
+          <td><b style="color:var(--navy-800)">${roundQty(a.qtyAvailable)} lbr</b></td>
+          <td>${statusTag}</td>
+          <td class="muted">${esc(a.note || "-")}</td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="small primary" type="button" onclick="prefillAcrylicStock('${escAttr(a.id)}')">+ Stok</button>
+              ${isAdmin() ? `<button class="small bad" type="button" onclick="softDeleteAcrylic('${escAttr(a.id)}')">Hapus</button>` : ""}
+            </div>
+          </td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Belum ada data stok akrilik sesuai filter.</div>`;
 
+  const logQ = ($("acrLogSearch")?.value || "").trim().toLowerCase();
   const logs = [...db.acrylicLogs]
-    .filter(l=>acrylicLogFilter === "ALL" || String(l.sourceType||"").toUpperCase() === acrylicLogFilter)
+    .filter(l=>{
+      if(acrylicLogFilter !== "ALL" && String(l.sourceType||"").toUpperCase() !== acrylicLogFilter) return false;
+      if(logQ){
+        const t = l.templateId ? db.templates.find(x=>x.id===l.templateId) : null;
+        const hay = [l.sizeLabel, l.by, l.note, l.templateId, t?.buyer, t?.stylekp].join(" ").toLowerCase();
+        if(!hay.includes(logQ)) return false;
+      }
+      return true;
+    })
     .sort((a,b)=>movementSortNewest(a,b))
-    .slice(0, 40);
+    .slice(0, 50);
 
-  $("acrylicLogList").innerHTML = logs.length ? logs.map(l=>{
-    const st = String(l.sourceType||"").toUpperCase();
-    const t = l.templateId ? db.templates.find(x=>x.id===l.templateId) : null;
-    const srcT = l.sourceTemplateId ? db.templates.find(x=>x.id===l.sourceTemplateId) : null;
-    const badge = st === "IN" ? `<span class="badge good">+ STOK MASUK (+${roundQty(l.qty)} lbr)</span>`
-      : st === "NEW_SHEET" ? `<span class="badge acrylic">- PAKAI BARU (-${roundQty(l.qty)} lbr)</span>`
-      : `<span class="badge leftover">♻️ SISA TEMPLATE (0 lbr baru)</span>`;
-    return `<div class="line-item">
-      <b>${badge} ${esc(l.sizeLabel || "-")}</b>
-      <span>${t ? `Template: <b>${esc(t.buyer)} · ${esc(t.stylekp)}</b> (${esc(t.id)})` : (l.templateId ? `Template: ${esc(l.templateId)}` : "Penambahan stok gudang")}${srcT ? ` · Asal sisa: <b>${esc(srcT.buyer)} · ${esc(srcT.stylekp)}</b>` : (l.sourceTemplateId ? ` · Asal sisa: ${esc(l.sourceTemplateId)}` : "")}</span>
-      <small>${esc(l.by || "-")} · ${dateTimeText(l.at)}${l.note ? ` · ${esc(l.note)}` : ""}</small>
-    </div>`;
-  }).join("") : `<div class="empty">Belum ada riwayat transaksi akrilik.</div>`;
+  $("acrylicLogList").innerHTML = logs.length ? `<table class="tqr-clean-table">
+    <thead>
+      <tr>
+        <th>Waktu</th>
+        <th>Transaksi</th>
+        <th>Spesifikasi</th>
+        <th>Qty</th>
+        <th>Template / Keterangan</th>
+        <th>Oleh</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${logs.map(l=>{
+        const st = String(l.sourceType||"").toUpperCase();
+        const t = l.templateId ? db.templates.find(x=>x.id===l.templateId) : null;
+        const srcT = l.sourceTemplateId ? db.templates.find(x=>x.id===l.sourceTemplateId) : null;
+        const badge = st === "IN" ? `<span class="badge good">+ Masuk</span>`
+          : st === "NEW_SHEET" ? `<span class="badge acrylic">- Pakai Baru</span>`
+          : `<span class="badge leftover">♻️ Sisa Tpl</span>`;
+        const qtyTxt = st === "IN" ? `+${roundQty(l.qty)} lbr` : (st === "NEW_SHEET" ? `-${roundQty(l.qty)} lbr` : `0 lbr baru`);
+        const ketParts = [];
+        if(t) ketParts.push(`${t.buyer} · ${t.stylekp}`);
+        else if(l.templateId) ketParts.push(l.templateId);
+        if(srcT) ketParts.push(`Asal: ${srcT.buyer} · ${srcT.stylekp}`);
+        if(l.note) ketParts.push(l.note);
+        return `<tr>
+          <td class="muted">${dateTimeText(l.at)}</td>
+          <td>${badge}</td>
+          <td><b>${esc(l.sizeLabel || "-")}</b></td>
+          <td><b>${esc(qtyTxt)}</b></td>
+          <td>${esc(ketParts.join(" · ") || "Stok gudang")}</td>
+          <td>${esc(l.by || "-")}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Belum ada riwayat transaksi akrilik.</div>`;
 }
 
 function setTemplateAcrylicMode(mode){
@@ -1713,8 +1800,11 @@ function renderMovementHistoryPage(){
 }
 function setMhPeriod(days, el){
   mhDays = Number(days);
-  document.querySelectorAll("#mhPeriodChips .chip").forEach(c=>c.classList.toggle("active", c===el));
-  $("mhCustomDateRow").classList.toggle("hidden", mhDays !== 0);
+  if($("mhPeriodSelect")) $("mhPeriodSelect").value = String(mhDays);
+  if(el) document.querySelectorAll("#mhPeriodChips .chip").forEach(c=>c.classList.toggle("active", c===el));
+  if($("mhCustomDateRow")) $("mhCustomDateRow").classList.toggle("hidden", mhDays !== 0);
+  if($("mhFromWrap")) $("mhFromWrap").classList.toggle("hidden", mhDays !== 0);
+  if($("mhToWrap")) $("mhToWrap").classList.toggle("hidden", mhDays !== 0);
   mhServerRows = null; mhShownCount = MH_PAGE_SIZE;
   renderMovementHistory();
 }
@@ -1727,17 +1817,23 @@ function currentMhFilters(){
 }
 async function applyMovementHistoryFilter(){
   mhServerRows=null;
-  mhShownCount=5;
+  mhShownCount=MH_PAGE_SIZE;
   renderMovementHistory();
-  const info=$("mhInfo"); if(info){info.classList.remove("hidden");info.textContent="Filter diterapkan dari database lokal; ditampilkan maksimal 5 movement terbaru.";}
+}
+function loadMoreMh(){
+  mhShownCount += MH_PAGE_SIZE;
+  renderMovementHistory();
 }
 
 function resetMovementHistoryFilter(){
   ["mhType","mhStorage","mhSearch","mhFrom","mhTo"].forEach(id=>{ if($(id)) $(id).value=""; });
-  mhDays = -1; mhServerRows = null; mhShownCount = 5;
+  mhDays = -1; mhServerRows = null; mhShownCount = MH_PAGE_SIZE;
+  if($("mhPeriodSelect")) $("mhPeriodSelect").value = "-1";
   document.querySelectorAll("#mhPeriodChips .chip").forEach(c=>c.classList.toggle("active", c.dataset.days==="-1"));
-  $("mhCustomDateRow").classList.add("hidden");
-  $("mhInfo").classList.add("hidden");
+  if($("mhCustomDateRow")) $("mhCustomDateRow").classList.add("hidden");
+  if($("mhFromWrap")) $("mhFromWrap").classList.add("hidden");
+  if($("mhToWrap")) $("mhToWrap").classList.add("hidden");
+  if($("mhInfo")) $("mhInfo").classList.add("hidden");
   renderMovementHistory();
 }
 function getMhRows(){
@@ -1771,10 +1867,36 @@ function getMhRows(){
 function renderMovementHistory(){
   const box=$("mhList"); if(!box) return;
   const rows = getMhRows();
-  const shown = rows.slice(0, 5);
-  const src = mhServerRows ? "hasil filter" : "database lokal";
-  box.innerHTML = `<div class="muted" style="margin:8px 0">Cocok: <b>${rows.length}</b> · ditampilkan maksimal 5 terbaru · sumber: ${src}</div>` +
-    (shown.length ? shown.map(m=>`<div class="line-item mh-item"><div class="mh-icon">${movementIcon(m.type)}</div><div style="flex:1"><b>${esc(m.type)} ${m.buyer?`· ${esc(m.buyer)} ${esc(m.stylekp)}`:""}</b><span>${esc(m.from||"-")} → ${esc(m.to||"-")} · oleh ${esc(m.by||"-")} · ${dateTimeText(m.at)}</span>${m.note?`<small>📝 ${esc(m.note)}</small>`:""}<small class="muted">${esc(m.templateId||"")}</small></div><button class="small" onclick="openTemplateDetail('${escAttr(m.templateId)}')">Detail</button></div>`).join("") : `<div class="empty">Tidak ada movement yang cocok filter.</div>`);
+  const shown = rows.slice(0, mhShownCount);
+  if(!shown.length){
+    box.innerHTML = `<div class="empty" style="padding:14px">Tidak ada movement yang cocok filter.</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="table-meta-bar"><span>Total cocok: <b>${rows.length}</b></span><span>Ditampilkan: <b>${shown.length}</b></span></div>
+    <table class="tqr-clean-table">
+      <thead>
+        <tr>
+          <th>Waktu</th>
+          <th>Jenis</th>
+          <th>Buyer · Style / KP</th>
+          <th>Dari &rarr; Tujuan</th>
+          <th>Oleh</th>
+          <th>Catatan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${shown.map(m=>`<tr>
+          <td class="muted">${dateTimeText(m.at)}</td>
+          <td><b>${movementIcon(m.type)} ${esc(m.type)}</b></td>
+          <td><b>${esc([m.buyer, m.stylekp].filter(Boolean).join(" · ") || "-")}</b><span class="tqr-part-meta">${esc(m.templateId||"")}</span></td>
+          <td>${esc(m.from||"-")} &rarr; <b>${esc(m.to||"-")}</b></td>
+          <td>${esc(m.by||"-")}</td>
+          <td class="muted">${esc(m.note||"-")}</td>
+          <td>${m.templateId ? `<button class="small" type="button" onclick="openTemplateDetail('${escAttr(m.templateId)}')">Detail</button>` : "-"}</td>
+        </tr>`).join("")}
+      </tbody>
+    </table>` + (rows.length > mhShownCount ? `<div style="padding:8px"><button class="load-more-btn" type="button" onclick="loadMoreMh()">⬇ Muat ${Math.min(MH_PAGE_SIZE, rows.length - mhShownCount)} lagi (${rows.length - mhShownCount} tersisa)</button></div>` : "");
 }
 const renderMovementHistoryDebounced = debounce(()=>{ mhShownCount=MH_PAGE_SIZE; renderMovementHistory(); }, 200);
 
@@ -1809,19 +1931,43 @@ function renderDashboardStorage(){
   renderDashboardStorageFilters();
   const storageFilter=$("dashStorageFilter")?.value || "";
   const storages=db.storages.filter(s=>!storageFilter || s.code===storageFilter);
-  const groups=[];
+  const flatRows=[];
   storages.forEach(s=>{
-    const rows=templatesInStorage(s.code).filter(t=>dashboardTemplateMatch(t, s.code));
-    groups.push({storage:s,rows});
+    const tpls=templatesInStorage(s.code).filter(t=>dashboardTemplateMatch(t, s.code));
+    tpls.forEach(t=>{
+      flatRows.push({ storage: s, tpl: t, partsTxt: partTextInStorage(t.id, s.code) });
+    });
   });
-  const total=groups.reduce((a,g)=>a+g.rows.length,0);
-  box.innerHTML=`<div class="summary-box"><div class="mini"><b>${storages.length}</b><span>Lokasi tampil</span></div><div class="mini"><b>${total}</b><span>Total template</span></div><div class="mini"><b>${db.templates.filter(isTemplateWaiting).length}</b><span>Menunggu distribusi</span></div></div>`+
-  (groups.length?groups.map(g=>{
-    const byKey=new Map();
-    g.rows.forEach(t=>{const key=`${t.buyer||"(Tanpa buyer)"}|||${t.stylekp||"(Tanpa style/KP)"}`;byKey.set(key,(byKey.get(key)||0)+1);});
-    const breakdown=[...byKey.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([key,count])=>{const [buyer,style]=key.split("|||");return `<tr><td>${esc(buyer)}</td><td>${esc(style)}</td><td class="num"><b>${count}</b></td></tr>`;}).join("");
-    return `<div class="card storage-dashboard-card"><div class="topline"><div><h3>${esc(g.storage.code)} · ${esc(g.storage.name||"")}</h3><div class="muted">${esc(g.storage.area||"")} · <b>${g.rows.length} template</b></div></div><button class="small" onclick="openStorage('${escAttr(g.storage.code)}')">Buka</button><button class="small good" onclick="goFieldUpdateStorage('${escAttr(g.storage.code)}')">+ Template</button></div>${g.rows.length?`<h4>Ringkasan Buyer / Style-KP per lokasi</h4><div class="table-wrap"><table><thead><tr><th>Buyer</th><th>Style / KP</th><th>Jumlah</th></tr></thead><tbody>${breakdown}</tbody></table></div><details><summary>Daftar template (${g.rows.length})</summary><table><thead><tr><th>Buyer / Style</th><th>Proses</th><th>ID</th><th>Action</th></tr></thead><tbody>${g.rows.map(t=>`<tr><td><b>${esc(t.buyer)}</b><br>${esc(t.stylekp)}</td><td>${esc(partTextInStorage(t.id, g.storage.code))}</td><td><span class="muted">${esc(t.id)}</span></td><td><button class="small" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button></td></tr>`).join("")}</tbody></table></details>`:`<div class="empty">Lokasi kosong / tidak cocok filter.</div>`}</div>`;
-  }).join(""):`<div class="empty">Tidak ada lokasi/template yang cocok filter.</div>`);
+  box.innerHTML=`<div class="summary-box"><div class="mini"><b>${storages.length}</b><span>Lokasi</span></div><div class="mini"><b>${flatRows.length}</b><span>Template di Storage</span></div><div class="mini"><b>${db.templates.filter(isTemplateWaiting).length}</b><span>Waiting</span></div></div>` +
+    (flatRows.length ? `<div class="table-wrap"><table class="tqr-clean-table">
+      <thead>
+        <tr>
+          <th>Storage</th>
+          <th>Area</th>
+          <th>Buyer</th>
+          <th>Style / KP</th>
+          <th>Part &amp; Qty</th>
+          <th>ID</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${flatRows.map(({storage:s, tpl:t, partsTxt})=>`<tr>
+          <td><b>${esc(s.code)}</b><span class="tqr-part-meta">${esc(s.name||"")}</span></td>
+          <td class="muted">${esc(s.area||"-")}</td>
+          <td><b>${esc(t.buyer)}</b></td>
+          <td><b>${esc(t.stylekp)}</b></td>
+          <td>${esc(partsTxt)}</td>
+          <td class="muted">${esc(t.id)}</td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="small" type="button" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button>
+              <button class="small good" type="button" onclick="goFieldUpdateStorage('${escAttr(s.code)}')">+ Tpl</button>
+            </div>
+          </td>
+        </tr>`).join("")}
+      </tbody>
+    </table></div>` : `<div class="empty">Tidak ada template di storage yang cocok filter.</div>`);
 }
 function resetDashboardStorageFilter(){
   ["dashStorageFilter","dashBuyerFilter","dashStyleFilter","dashPartFilter"].forEach(id=>{ if($(id)) $(id).value=""; });
@@ -2207,6 +2353,11 @@ function clearTemplateForm(){
 let tplShownCount = 40;
 const TPL_PAGE_SIZE = 40;
 function loadMoreTemplates(){ tplShownCount += TPL_PAGE_SIZE; renderTemplates(true); }
+function resetTemplateListFilter(){
+  if($("templateSearch")) $("templateSearch").value = "";
+  if($("templateStatusFilter")) $("templateStatusFilter").value = "";
+  renderTemplates();
+}
 function renderTemplates(keepCount){
   const box=$("templateListBox"); if(!box) return;
   if(!dataLoaded){ box.innerHTML='<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'; return; }
@@ -2220,12 +2371,16 @@ function renderTemplates(keepCount){
     return t.status===status;
   });
   const shown = rows.slice(0, tplShownCount);
-  box.innerHTML = `<div class="muted">Ditemukan: ${rows.length} template · ditampilkan ${shown.length}</div>` + (shown.length? `<table><thead><tr><th>Template</th><th>Part</th><th>Status &amp; Akrilik</th><th>Lokasi</th><th>Action</th></tr></thead><tbody>${shown.map(t=>{
+  if(!shown.length){
+    box.innerHTML = `<div class="empty">Belum ada data template yang cocok filter.</div>`;
+    return;
+  }
+  box.innerHTML = `<div class="table-wrap"><div class="table-meta-bar"><span>Ditemukan: <b>${rows.length}</b> template</span><span>Ditampilkan: <b>${shown.length}</b></span></div><table class="tqr-clean-table"><thead><tr><th>Buyer</th><th>Style / KP</th><th>Part</th><th>Status &amp; Akrilik</th><th>Lokasi</th><th>Aksi</th></tr></thead><tbody>${shown.map(t=>{
     const partial=isTemplatePartial(t);
     const locs=templateStorages(t);
     const locLabel=locs.length ? (partial ? `${locs.join(", ")} (+waiting)` : locs.join(", ")) : "Belum distribusi";
-    return `<tr><td><b>${esc(t.buyer)}</b><br>${esc(t.stylekp)}<br><span class="muted">${esc(t.id)} · ${dateTimeText(t.createdAt)}</span></td><td>${esc(partText(t.id))}</td><td>${statusBadge(t.status)}${partial?` <span class="badge partial">Split Parsial</span>`:""}${acrylicBadgeHtml(t)?`<br>${acrylicBadgeHtml(t)}`:""}</td><td>${esc(locLabel)}</td><td><button class="small" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button>${t.hasSketch?` <button class="small" onclick="viewSketch('${escAttr(t.id)}')">Sketch</button>`:""}</td></tr>`;
-  }).join("")}</tbody></table>` : `<div class="empty">Belum ada data.</div>`) + (rows.length > tplShownCount ? `<button class="load-more-btn" onclick="loadMoreTemplates()">⬇ Muat ${Math.min(TPL_PAGE_SIZE, rows.length-tplShownCount)} template lagi (${rows.length-tplShownCount} tersisa)</button>` : "");
+    return `<tr><td><b>${esc(t.buyer)}</b><span class="tqr-part-meta">${esc(t.id)}</span></td><td><b>${esc(t.stylekp)}</b><span class="tqr-part-meta">${dateTimeText(t.createdAt)}</span></td><td>${esc(partText(t.id))}</td><td>${statusBadge(t.status)}${partial?` <span class="badge partial">Split Parsial</span>`:""}${acrylicBadgeHtml(t)?`<div style="margin-top:3px">${acrylicBadgeHtml(t)}</div>`:""}</td><td>${esc(locLabel)}</td><td><div style="display:flex;gap:4px;flex-wrap:wrap"><button class="small" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button>${t.hasSketch?`<button class="small" onclick="viewSketch('${escAttr(t.id)}')">Sketch</button>`:""}</div></td></tr>`;
+  }).join("")}</tbody></table></div>` + (rows.length > tplShownCount ? `<button class="load-more-btn" onclick="loadMoreTemplates()">⬇ Muat ${Math.min(TPL_PAGE_SIZE, rows.length-tplShownCount)} template lagi (${rows.length-tplShownCount} tersisa)</button>` : "");
 }
 const renderTemplatesDebounced = debounce(renderTemplates, 160);
 function openTemplateDetail(tid){
@@ -2396,33 +2551,45 @@ function renderDistribution(){
   const filtered=getFilteredWaitingTemplates();
   const listBox=$("distTemplateList");
   if(!filtered.length){
-    listBox.innerHTML = allWaiting.length
-      ? `<div class="empty">Tidak ada template waiting yang cocok dengan filter Buyer / Style / pencarian.</div>`
-      : `<div class="empty">Tidak ada template menunggu distribusi.</div>`;
+    listBox.innerHTML = `<div class="empty" style="padding:14px">${allWaiting.length
+      ? "Tidak ada template waiting yang cocok dengan filter."
+      : "Tidak ada template menunggu distribusi."}</div>`;
   }else{
-    const groups=new Map();
-    filtered.forEach(t=>{
-      const gKey=`${t.buyer||"(Tanpa Buyer)"}|||${t.stylekp||"(Tanpa Style/KP)"}`;
-      if(!groups.has(gKey)) groups.set(gKey, []);
-      groups.get(gKey).push(t);
-    });
-    const sortedKeys=[...groups.keys()].sort((a,b)=>a.localeCompare(b));
-    listBox.innerHTML = sortedKeys.map(gKey=>{
-      const [buyer, style]=gKey.split("|||");
-      const rows=groups.get(gKey);
-      return `<div class="dist-group-title">${esc(buyer)} · ${esc(style)} (${rows.length})</div>` + rows.map(t=>{
-        const tid=String(t.id);
-        const isSel=distSelections.has(tid);
-        const wParts=waitingPartsOf(tid);
-        const dParts=distributedPartsOf(tid);
-        const partial=wParts.length>0 && dParts.length>0;
-        const wQty=wParts.reduce((a,p)=>a+Math.max(1,Number(p.qty||1)),0);
-        const distInfo=dParts.length
-          ? `<small style="color:#7dd3fc">Sudah terdistribusi: ${esc(dParts.map(p=>`${p.part}${p.size?` [${p.size}]`:""} x${Number(p.qty||1)} @${p.currentStorage}`).join(", "))}</small>`
-          : "";
-        return `<div class="template-pick-card ${isSel?'selected':''}" onclick="toggleDistributionTemplate('${encKey(tid)}')"><div class="dist-pick-row"><input type="checkbox" ${isSel?"checked":""} onclick="event.stopPropagation();toggleDistributionTemplate('${encKey(tid)}')" aria-label="Pilih template ${escAttr(tid)}"/><div class="dist-pick-body"><b>${esc(t.buyer)} · ${esc(t.stylekp)} ${partial?`<span class="badge partial">Split Parsial</span>`:`<span class="badge warn">Waiting</span>`}</b><span>Waiting (${wParts.length} part · ${wQty} pcs): ${esc(formatPartList(wParts)||partText(tid)||"—")}</span>${distInfo}<small>${esc(tid)} · ${dateTimeText(t.createdAt)}</small></div></div></div>`;
-      }).join("");
-    }).join("");
+    const sorted=[...filtered].sort((a,b)=>(a.buyer||"").localeCompare(b.buyer||"") || (a.stylekp||"").localeCompare(b.stylekp||""));
+    listBox.innerHTML = `<div class="table-meta-bar"><span>Waiting cocok: <b>${sorted.length}</b></span><span>Dipilih: <b>${distSelections.size}</b></span></div>
+      <table class="tqr-clean-table">
+        <thead>
+          <tr>
+            <th style="width:42px">Pilih</th>
+            <th>Buyer</th>
+            <th>Style / KP</th>
+            <th>Part Waiting (Size · Qty)</th>
+            <th>Status</th>
+            <th>Waktu</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${sorted.map(t=>{
+            const tid=String(t.id);
+            const isSel=distSelections.has(tid);
+            const wParts=waitingPartsOf(tid);
+            const dParts=distributedPartsOf(tid);
+            const partial=wParts.length>0 && dParts.length>0;
+            const wQty=wParts.reduce((a,p)=>a+Math.max(1,Number(p.qty||1)),0);
+            const distInfo=dParts.length
+              ? `<span class="tqr-part-meta">Sudah di meja: ${esc(dParts.map(p=>`${p.part}${p.size?` [${p.size}]`:""} x${Number(p.qty||1)} @${p.currentStorage}`).join(", "))}</span>`
+              : "";
+            return `<tr class="row-clickable ${isSel?"is-picked":""}" onclick="toggleDistributionTemplate('${encKey(tid)}')">
+              <td><input type="checkbox" ${isSel?"checked":""} onclick="event.stopPropagation();toggleDistributionTemplate('${encKey(tid)}')" aria-label="Pilih template ${escAttr(tid)}"/></td>
+              <td><b>${esc(t.buyer)}</b><span class="tqr-part-meta">${esc(tid)}</span></td>
+              <td><b>${esc(t.stylekp)}</b></td>
+              <td><b>${wParts.length} part (${wQty} pcs):</b> ${esc(formatPartList(wParts)||partText(tid)||"—")}${distInfo}</td>
+              <td>${partial?`<span class="badge partial">Split Parsial</span>`:`<span class="badge warn">Waiting</span>`}</td>
+              <td class="muted">${dateTimeText(t.createdAt)}</td>
+            </tr>`;
+          }).join("")}
+        </tbody>
+      </table>`;
   }
   renderDistributionSplitPanel();
 }
@@ -2805,7 +2972,21 @@ function renderMoveTemplates(){
   if(!$("moveTemplateList")) return;
   const from=$("moveStorageFrom")?.value || "";
   const rows=templatesInStorage(from);
-  $("moveTemplateList").innerHTML = rows.length ? rows.map(t=>`<div class="template-pick-card ${selectedMoveTemplateId===t.id?'selected':''}" onclick="selectedMoveTemplateId='${escAttr(t.id)}';renderMoveTemplates()"><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>${esc(partTextInStorage(t.id, from))}</span><small>${esc(t.id)}</small></div>`).join("") : `<div class="empty">Tidak ada template di storage ini.</div>`;
+  $("moveTemplateList").innerHTML = rows.length ? `<table class="tqr-clean-table">
+    <thead><tr><th style="width:44px">Pilih</th><th>Buyer</th><th>Style / KP</th><th>Part di Storage</th><th>ID</th></tr></thead>
+    <tbody>
+      ${rows.map(t=>{
+        const isSel = selectedMoveTemplateId===t.id;
+        return `<tr class="row-clickable ${isSel?"is-picked":""}" onclick="selectedMoveTemplateId='${escAttr(t.id)}';renderMoveTemplates()">
+          <td><input type="radio" name="moveTplRadio" ${isSel?"checked":""} onclick="event.stopPropagation();selectedMoveTemplateId='${escAttr(t.id)}';renderMoveTemplates()"/></td>
+          <td><b>${esc(t.buyer)}</b></td>
+          <td><b>${esc(t.stylekp)}</b></td>
+          <td>${esc(partTextInStorage(t.id, from))}</td>
+          <td class="muted">${esc(t.id)}</td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Tidak ada template di storage ini.</div>`;
 }
 async function saveMovement(){
   if(!requireLogin("menyimpan movement template")) return;
@@ -2886,14 +3067,44 @@ function renderStorage(){
   if(!$("storageGrid")) return;
   const q=($("storageSearch")?.value||"").toLowerCase();
   const rows=db.storages.filter(s=>!q || [s.code,s.name,s.area].join(" ").toLowerCase().includes(q));
-  $("storageGrid").innerHTML = rows.map(s=>{ const total=templatesInStorage(s.code).length; return `<div class="card storage-card" onclick="openStorage('${escAttr(s.code)}')"><b>${esc(s.code)}</b><p>${esc(s.name)}</p><span class="badge">${total} template</span><div class="muted">${esc(s.area||"")}</div></div>`; }).join("");
+  $("storageGrid").innerHTML = rows.length ? `<table class="tqr-clean-table">
+    <thead><tr><th>Kode QR</th><th>Nama Storage</th><th>Area</th><th>Isi Template</th><th>Aksi</th></tr></thead>
+    <tbody>
+      ${rows.map(s=>{
+        const total=templatesInStorage(s.code).length;
+        return `<tr class="row-clickable" onclick="openStorage('${escAttr(s.code)}')">
+          <td><b>${esc(s.code)}</b></td>
+          <td>${esc(s.name||"-")}</td>
+          <td class="muted">${esc(s.area||"-")}</td>
+          <td><span class="badge ${total>0?"good":""}">${total} template</span></td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="small primary" type="button" onclick="event.stopPropagation();openStorage('${escAttr(s.code)}')">Buka</button>
+              <button class="small good" type="button" onclick="event.stopPropagation();goFieldUpdateStorage('${escAttr(s.code)}')">+ Update</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Storage tidak ditemukan.</div>`;
 }
 function openStorage(code){
   if(!requireLogin(`melihat detail isi storage ${code}`)) return;
   const s=db.storages.find(x=>x.code===code); const rows=templatesInStorage(code);
   $("modalTitle").textContent = s ? `${s.code} · ${s.name}` : code;
-  const addBtn = `<div class="actions"><button class="good" onclick="goFieldUpdateStorage('${escAttr(code)}')">+ Tambah Template di Storage Ini</button></div>`;
-  $("modalContent").innerHTML = addBtn + (rows.length ? rows.map(t=>`<div class="line-item"><b>${esc(t.buyer)} · ${esc(t.stylekp)}</b><span>${esc(partTextInStorage(t.id, code))}<br><button class="small" onclick="openTemplateDetail('${escAttr(t.id)}')">Detail</button></span></div>`).join("") : `<div class="empty">Storage kosong.</div>`);
+  const addBtn = `<div class="actions" style="margin-top:0;margin-bottom:8px"><button class="small good" onclick="goFieldUpdateStorage('${escAttr(code)}')">+ Tambah Template di Storage Ini</button></div>`;
+  $("modalContent").innerHTML = addBtn + (rows.length ? `<div class="table-wrap"><table class="tqr-clean-table">
+    <thead><tr><th>Buyer</th><th>Style / KP</th><th>Part &amp; Qty</th><th>ID</th><th>Aksi</th></tr></thead>
+    <tbody>
+      ${rows.map(t=>`<tr class="row-clickable" onclick="openTemplateDetail('${escAttr(t.id)}')">
+        <td><b>${esc(t.buyer)}</b></td>
+        <td><b>${esc(t.stylekp)}</b></td>
+        <td>${esc(partTextInStorage(t.id, code))}</td>
+        <td class="muted">${esc(t.id)}</td>
+        <td><button class="small" type="button" onclick="event.stopPropagation();openTemplateDetail('${escAttr(t.id)}')">Detail</button></td>
+      </tr>`).join("")}
+    </tbody>
+  </table></div>` : `<div class="empty">Storage kosong.</div>`);
   openModal();
 }
 let __qrStream = null;
@@ -3171,7 +3382,26 @@ function setMoveFromScanned(){ const code=$("moveScanCode").value.trim(); if(!co
 function renderMaster(){
   if(!$('storageList')) return;
   renderSuggestions();
-  $('storageList').innerHTML = db.storages.length ? db.storages.map(s=>`<div class="line-item" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><div><b>${esc(s.code)}</b><span>${esc(s.name)} · ${esc(s.area||"")}</span></div>${(isAdmin() && s.code!=="WORKSHOP")?`<button class="small bad" type="button" onclick="softDeleteStorage('${escAttr(s.code)}')">Hapus</button>`:""}</div>`).join("") : `<div class="empty">Belum ada master storage.</div>`;
+  $('storageList').innerHTML = db.storages.length ? `<table class="tqr-clean-table">
+    <thead><tr><th>Kode QR</th><th>Nama Storage</th><th>Area</th><th>Isi</th><th>Aksi</th></tr></thead>
+    <tbody>
+      ${db.storages.map(s=>{
+        const cnt = templatesInStorage(s.code).length;
+        return `<tr>
+          <td><b>${esc(s.code)}</b></td>
+          <td>${esc(s.name||"-")}</td>
+          <td class="muted">${esc(s.area||"-")}</td>
+          <td><span class="badge">${cnt} tpl</span></td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="small" type="button" onclick="openStorage('${escAttr(s.code)}')">Lihat</button>
+              ${(isAdmin() && s.code!=="WORKSHOP")?`<button class="small bad" type="button" onclick="softDeleteStorage('${escAttr(s.code)}')">Hapus</button>`:""}
+            </div>
+          </td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Belum ada master storage.</div>`;
 }
 async function loadUsers(){
   if(!isSuperAdmin()) return;
@@ -3186,10 +3416,23 @@ async function loadUsers(){
 function renderUserManagement(){
   if(!$('userList')) return;
   if(!isSuperAdmin()){
-    $('userList').innerHTML = `<div class="empty">Menu User Management khusus super admin.</div>`;
+    $('userList').innerHTML = `<div class="empty" style="padding:12px">Menu User Management khusus super admin.</div>`;
     return;
   }
-  $('userList').innerHTML = db.users.length ? db.users.map(u=>`<div class="line-item"><b>${esc(u.username)}</b><span>${esc(u.name)} · ${esc(u.role)} · ${String(u.active).toUpperCase()!=="FALSE"?"aktif":"nonaktif"}</span></div>`).join("") : `<div class="empty">Belum ada data user. Klik Refresh User saat online.</div>`;
+  $('userList').innerHTML = db.users.length ? `<table class="tqr-clean-table">
+    <thead><tr><th>Username</th><th>Nama</th><th>Role</th><th>Status</th></tr></thead>
+    <tbody>
+      ${db.users.map(u=>{
+        const isActive = String(u.active).toUpperCase()!=="FALSE";
+        return `<tr>
+          <td><b>${esc(u.username)}</b></td>
+          <td>${esc(u.name||"-")}</td>
+          <td><span class="badge">${esc(u.role||"operator")}</span></td>
+          <td><span class="badge ${isActive?"good":"bad"}">${isActive?"Aktif":"Nonaktif"}</span></td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Belum ada data user. Klik Refresh User saat online.</div>`;
 }
 
 async function addStorage(){
@@ -4240,18 +4483,56 @@ function exportCycleTimeCsv(){
 
 function renderPrintQRSelection(){
   if(!$("qrSelection")) return;
-  const arr=db.storages.filter(s=>s.code!=="WORKSHOP");
-  $("qrSelectedCount").textContent = selectedQR.size;
-  $("qrSelection").innerHTML=arr.map(s=>`<label class="qr-check-card"><input type="checkbox" ${selectedQR.has(s.code)?"checked":""} onchange="toggleQR('${escAttr(s.code)}',this.checked)"><div><b>${esc(s.code)}</b><span>${esc(s.name)} · ${esc(s.area||"")}</span></div></label>`).join("");
+  const q = ($("qrStorageSearch")?.value || "").trim().toLowerCase();
+  const arr = db.storages.filter(s => s.code !== "WORKSHOP" && (!q || [s.code, s.name, s.area].join(" ").toLowerCase().includes(q)));
+  if($("qrSelectedCount")) $("qrSelectedCount").textContent = selectedQR.size;
+  $("qrSelection").innerHTML = arr.length ? `<table class="tqr-clean-table">
+    <thead>
+      <tr>
+        <th style="width:44px">Pilih</th>
+        <th>Kode QR</th>
+        <th>Nama Storage</th>
+        <th>Area</th>
+        <th>Isi</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${arr.map(s=>{
+        const isSel = selectedQR.has(s.code);
+        const cnt = templatesInStorage(s.code).length;
+        return `<tr class="row-clickable ${isSel?"is-picked":""}" onclick="toggleQR('${escAttr(s.code)}', ${!isSel})">
+          <td><input type="checkbox" ${isSel?"checked":""} onclick="event.stopPropagation();toggleQR('${escAttr(s.code)}', this.checked)"/></td>
+          <td><b>${esc(s.code)}</b></td>
+          <td>${esc(s.name||"-")}</td>
+          <td class="muted">${esc(s.area||"-")}</td>
+          <td><span class="badge">${cnt} tpl</span></td>
+        </tr>`;
+      }).join("")}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Tidak ada storage yang cocok pencarian.</div>`;
 }
 function toggleQR(code,on){ on?selectedQR.add(code):selectedQR.delete(code); renderPrintQRSelection(); }
-function selectAllQR(on){ selectedQR = new Set(on ? db.storages.filter(s=>s.code!=="WORKSHOP").map(s=>s.code) : []); renderPrintQRSelection(); }
+function selectAllQR(on){
+  const q = ($("qrStorageSearch")?.value || "").trim().toLowerCase();
+  if(!on){
+    selectedQR = new Set();
+  }else{
+    const targets = db.storages.filter(s => s.code !== "WORKSHOP" && (!q || [s.code, s.name, s.area].join(" ").toLowerCase().includes(q)));
+    targets.forEach(s => selectedQR.add(s.code));
+  }
+  renderPrintQRSelection();
+}
 function buildPrintQR(){
-  const size=Number($("qrPerPage").value||8); const list=db.storages.filter(s=>selectedQR.has(s.code));
+  const size = Number($("qrPerPage")?.value || 8);
+  const paper = $("qrStoragePaper")?.value || "A4";
+  const list = db.storages.filter(s=>selectedQR.has(s.code));
   if(!list.length){ toast("Pilih storage dulu"); return []; }
-  const cols=size<=4?2: size<=8?2:3;
-  const area=$("qrPrintArea");
-  area.style.gridTemplateColumns=`repeat(${cols},1fr)`;
+  const isRoll = paper === "58" || paper === "80";
+  const cols = isRoll ? 1 : (size<=4 ? 2 : size<=8 ? 2 : 3);
+  const area = $("qrPrintArea");
+  if(!area) return list;
+  area.classList.toggle("qr-storage-roll", isRoll);
+  area.style.gridTemplateColumns = `repeat(${cols},1fr)`;
   area.innerHTML = list.map((s,i)=>`<div class="qr-label"><div class="qr-title">${esc(s.name)}</div><div class="qr-real-holder" id="qr-print-${i}"></div><div class="qr-code-text">${esc(s.code)}</div><div class="qr-area-text">${esc(s.area||"")}</div></div>`).join("");
   list.forEach((s,i)=>{
     const el=$("qr-print-"+i);
@@ -4266,28 +4547,39 @@ function buildPrintQR(){
   toast("Preview QR dibuat");
   return list;
 }
-function buildStorageQrStandaloneHtml(cols){
+function buildStorageQrStandaloneHtml(cols, paper="A4"){
   const area = $("qrPrintArea");
-  const css = `@page{size:A4 portrait;margin:8mm}.qr-grid{display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:5mm;width:100%}.qr-label{border:1px solid #111;border-radius:4mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:56mm}.qr-title{font-weight:800;font-size:13pt;margin-bottom:2mm}.qr-real-holder img{width:34mm;height:34mm;display:block;margin:1mm auto}.qr-code-text{font-weight:800;font-size:11pt;margin-top:2mm}.qr-area-text{font-size:9pt;color:#333}`;
+  const isRoll = paper === "58" || paper === "80";
+  const labelW = paper === "58" ? "54mm" : "76mm";
+  const qrSz = paper === "58" ? "32mm" : "40mm";
+  const css = isRoll
+    ? `@page{size:${paper}mm auto;margin:1mm}.qr-grid{display:block;width:${paper}mm;margin:0 auto}.qr-label{width:${labelW};margin:0 auto 2mm;border:1px solid #111;border-radius:2mm;padding:3mm;text-align:center;page-break-after:always;break-after:page;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;align-items:center}.qr-label:last-child{page-break-after:auto;break-after:auto}.qr-title{font-weight:800;font-size:10.5pt;margin-bottom:1.5mm}.qr-real-holder img{width:${qrSz};height:${qrSz};display:block;margin:1mm auto}.qr-code-text{font-weight:800;font-size:10pt;margin-top:1.5mm}.qr-area-text{font-size:8pt;color:#333}`
+    : `@page{size:A4 portrait;margin:8mm}.qr-grid{display:grid;grid-template-columns:repeat(${cols},minmax(0,1fr));gap:5mm;width:100%}.qr-label{border:1px solid #111;border-radius:4mm;padding:4mm;text-align:center;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:56mm}.qr-title{font-weight:800;font-size:13pt;margin-bottom:2mm}.qr-real-holder img{width:34mm;height:34mm;display:block;margin:1mm auto}.qr-code-text{font-weight:800;font-size:11pt;margin-top:2mm}.qr-area-text{font-size:9pt;color:#333}`;
   return buildStandalonePrintHtml("QR Storage CNC", css, `<div class="qr-grid">${area ? area.innerHTML : ""}</div>`);
 }
 function printQR(){
   const list = buildPrintQR();
   if(!list.length) return;
-  const size=Number($("qrPerPage").value||8);
-  const cols=size<=4?2: size<=8?2:3;
+  const size = Number($("qrPerPage")?.value || 8);
+  const paper = $("qrStoragePaper")?.value || "A4";
+  const cols = size<=4 ? 2 : size<=8 ? 2 : 3;
   if(window.Android && typeof window.Android.printHtml === "function"){
     try{
-      const html = buildStorageQrStandaloneHtml(cols);
-      window.Android.printHtml(html, "CNC_QR_Storage", "A4");
+      const html = buildStorageQrStandaloneHtml(cols, paper);
+      window.Android.printHtml(html, "CNC_QR_Storage", paper);
       toast("Membuka dialog Print / PDF Android...");
       return;
     }catch(e){
       uiAlert("Gagal membuka print Android: " + e.message);
     }
   }
+  let style = $("storageQrPageStyle");
+  if(!style){ style = document.createElement("style"); style.id = "storageQrPageStyle"; document.head.appendChild(style); }
+  style.textContent = (paper === "58" || paper === "80")
+    ? `@media print{@page{size:${paper}mm auto;margin:1mm}.qr-print-area{width:${paper}mm!important;min-height:0!important;padding:0!important;grid-template-columns:1fr!important;gap:2mm!important}}`
+    : `@media print{@page{size:A4 portrait;margin:6mm}}`;
   triggerBrowserPrint("qr");
-  toast("Di dialog print pilih Save as PDF jika mau kirim ke WhatsApp.");
+  toast("Membuka dialog Print / Simpan PDF...");
 }
 async function shareQRWhatsApp(){
   const list = buildPrintQR();
@@ -4302,6 +4594,656 @@ async function shareQRWhatsApp(){
   window.open("https://wa.me/?text="+encodeURIComponent(text), "_blank");
 }
 
+/* ================= DIRECT BLUETOOTH THERMAL PRINTER (APK / TABLET / PC / iPHONE) ================= */
+let __btModalSource = "templateQr";
+let __btBleDevice = null;
+let __btBleChar = null;
+const BT_BLE_SERVICE_UUIDS = [
+  "000018f0-0000-1000-8000-00805f9b34fb",
+  "0000ff00-0000-1000-8000-00805f9b34fb",
+  "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+  "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+  "0000ae30-0000-1000-8000-00805f9b34fb",
+  "0000fee7-0000-1000-8000-00805f9b34fb",
+  "0000ffe0-0000-1000-8000-00805f9b34fb"
+];
+
+function getActiveBluetoothPaperMm(){
+  const modalSel = $("btPaperMmSelect");
+  if(modalSel && (modalSel.value === "58" || modalSel.value === "80")) return modalSel.value;
+  if(__btModalSource === "templateQr"){
+    const v = $("templateQrPaper")?.value || "";
+    if(v === "58" || v === "80") return v;
+  }else{
+    const v = $("qrStoragePaper")?.value || "";
+    if(v === "58" || v === "80") return v;
+  }
+  try{
+    const saved = localStorage.getItem("cnc_bt_paper_mm");
+    if(saved === "58" || saved === "80") return saved;
+  }catch(e){}
+  return "58";
+}
+
+function onBtPaperMmChange(val){
+  const mm = val === "80" ? "80" : "58";
+  try{ localStorage.setItem("cnc_bt_paper_mm", mm); }catch(e){}
+  if(__btModalSource === "templateQr" && $("templateQrPaper")){
+    $("templateQrPaper").value = mm;
+    setTemplateQrPaper();
+  }else if(__btModalSource === "storageQr" && $("qrStoragePaper")){
+    $("qrStoragePaper").value = mm;
+  }
+  renderBluetoothPreviewStrip();
+}
+
+function collectBluetoothLabelSpecs(source){
+  const target = source || __btModalSource;
+  if(target === "templateQr"){
+    if(!buildTemplateQrPrint()) return null;
+    const list = getSelectedTemplateQrItems();
+    persistPrintedTemplateCtRecords(list, false).catch(()=>{});
+    const fmt = $("templateQrFormat")?.value || "json";
+    return list.map(it=>{
+      const partTxt = it.partDisplay;
+      const prosesTxt = String(templateProsesValues[it.partKey] ?? it.proses ?? partTxt).trim() || partTxt;
+      const ctTxt = String(templateCTValues[it.partKey] ?? it.ct ?? "").trim();
+      const qrText = buildTemplateQrPayload(it, ctTxt, fmt, prosesTxt);
+      return {
+        text: qrText,
+        topTitle: String(it.buyer || "-"),
+        mainTitle: String(it.stylekp || "-"),
+        line1: `PART: ${partTxt}`,
+        line2: `PROSES: ${prosesTxt}`,
+        highlight: `CT: ${ctTxt}`,
+        foot: String(it.templateId || "")
+      };
+    });
+  }
+  const storages = db.storages.filter(s => selectedQR.has(s.code));
+  if(!storages.length){
+    uiAlert("Pilih minimal satu Storage pada tabel terlebih dahulu.");
+    return null;
+  }
+  buildPrintQR();
+  return storages.map(s=>({
+    text: String(s.code || ""),
+    topTitle: "LOKASI / STORAGE CNC",
+    mainTitle: String(s.code || "-"),
+    line1: String(s.name || s.code || ""),
+    line2: String(s.area || ""),
+    highlight: "",
+    foot: ""
+  }));
+}
+
+function wrapThermalTextLines(ctx, text, maxWidth, maxLines=3){
+  const raw = String(text || "").trim();
+  if(!raw) return [];
+  if(!ctx || typeof ctx.measureText !== "function") return [raw];
+  const words = raw.split(/\s+/);
+  const lines = [];
+  let cur = "";
+  for(const w of words){
+    const test = cur ? `${cur} ${w}` : w;
+    if(ctx.measureText(test).width <= maxWidth){
+      cur = test;
+    }else{
+      if(cur) lines.push(cur);
+      cur = w;
+      if(lines.length >= maxLines - 1) break;
+    }
+  }
+  if(cur && lines.length < maxLines) lines.push(cur);
+  return lines;
+}
+
+function renderQrLabelCanvas(spec, widthDots=384){
+  const w = widthDots === 576 ? 576 : 384;
+  const qrSize = w === 576 ? 320 : 248;
+  const padX = 16;
+  const maxTextW = w - padX * 2;
+  const canvas = document.createElement("canvas");
+  const probeCtx = canvas.getContext && canvas.getContext("2d");
+
+  const fTop = w === 576 ? "bold 22px sans-serif" : "bold 18px sans-serif";
+  const fMain = w === 576 ? "bold 30px sans-serif" : "bold 24px sans-serif";
+  const fLine = w === 576 ? "bold 22px sans-serif" : "bold 18px sans-serif";
+  const fSub = w === 576 ? "20px sans-serif" : "16px sans-serif";
+  const fHi = w === 576 ? "bold 28px sans-serif" : "bold 23px sans-serif";
+  const fFoot = w === 576 ? "16px monospace" : "14px monospace";
+
+  let topLines = [], mainLines = [], l1Lines = [], l2Lines = [], hiLines = [], footLines = [];
+  if(probeCtx){
+    probeCtx.font = fTop; topLines = wrapThermalTextLines(probeCtx, spec.topTitle, maxTextW, 2);
+    probeCtx.font = fMain; mainLines = wrapThermalTextLines(probeCtx, spec.mainTitle, maxTextW, 2);
+    probeCtx.font = fLine; l1Lines = wrapThermalTextLines(probeCtx, spec.line1, maxTextW, 3);
+    probeCtx.font = fSub; l2Lines = wrapThermalTextLines(probeCtx, spec.line2, maxTextW, 2);
+    probeCtx.font = fHi; hiLines = wrapThermalTextLines(probeCtx, spec.highlight, maxTextW, 1);
+    probeCtx.font = fFoot; footLines = wrapThermalTextLines(probeCtx, spec.foot, maxTextW, 1);
+  }
+
+  const lhTop = w === 576 ? 26 : 22;
+  const lhMain = w === 576 ? 34 : 28;
+  const lhLine = w === 576 ? 26 : 22;
+  const lhSub = w === 576 ? 24 : 20;
+  const lhHi = w === 576 ? 34 : 28;
+  const lhFoot = w === 576 ? 20 : 18;
+
+  const totalH = Math.ceil((
+    16 + qrSize + 10 +
+    topLines.length * lhTop +
+    mainLines.length * lhMain +
+    l1Lines.length * lhLine +
+    l2Lines.length * lhSub +
+    (hiLines.length ? hiLines.length * lhHi + 6 : 0) +
+    footLines.length * lhFoot +
+    24
+  ) / 8) * 8;
+
+  canvas.width = w;
+  canvas.height = Math.max(qrSize + 80, totalH);
+  const ctx = canvas.getContext && canvas.getContext("2d", { willReadFrequently: true });
+  if(!ctx) return canvas;
+
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+
+  // Render QR code ke elemen sementara
+  if(typeof window.QRCode === "function"){
+    try{
+      const holder = document.createElement("div");
+      window.QRCode(holder, { text: String(spec.text || ""), width: qrSize, height: qrSize, margin: 2 });
+      const qrCvs = holder.querySelector && holder.querySelector("canvas");
+      if(qrCvs){
+        ctx.drawImage(qrCvs, Math.round((w - qrSize) / 2), 12, qrSize, qrSize);
+      }
+    }catch(e){}
+  }
+
+  ctx.fillStyle = "#000000";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "top";
+  let y = 12 + qrSize + 8;
+
+  const drawLines = (arr, fontStr, lh)=>{
+    if(!arr.length) return;
+    ctx.font = fontStr;
+    arr.forEach(ln=>{
+      ctx.fillText(ln, w / 2, y);
+      y += lh;
+    });
+  };
+
+  drawLines(topLines, fTop, lhTop);
+  drawLines(mainLines, fMain, lhMain);
+  drawLines(l1Lines, fLine, lhLine);
+  drawLines(l2Lines, fSub, lhSub);
+  if(hiLines.length){
+    y += 3;
+    drawLines(hiLines, fHi, lhHi);
+  }
+  drawLines(footLines, fFoot, lhFoot);
+
+  // Garis pemisah potong kertas tipis
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  ctx.moveTo(20, canvas.height - 8);
+  ctx.lineTo(w - 20, canvas.height - 8);
+  ctx.stroke();
+
+  return canvas;
+}
+
+function canvasToEscPosRasterBytes(canvas){
+  const w = canvas?.width || 384;
+  const h = canvas?.height || 0;
+  const ctx = canvas?.getContext && canvas.getContext("2d", { willReadFrequently: true });
+  if(!ctx || typeof ctx.getImageData !== "function" || !h) return null;
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  const bytesPerRow = Math.ceil(w / 8);
+  const bandHeight = 120; // Kirim per pita 120 baris agar buffer printer Bluetooth 58mm aman
+  const out = [];
+
+  for(let y0 = 0; y0 < h; y0 += bandHeight){
+    const curH = Math.min(bandHeight, h - y0);
+    // GS v 0 m xL xH yL yH
+    out.push(0x1d, 0x76, 0x30, 0x00, bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff, curH & 0xff, (curH >> 8) & 0xff);
+    for(let y = y0; y < y0 + curH; y++){
+      for(let bx = 0; bx < bytesPerRow; bx++){
+        let byteVal = 0;
+        for(let bit = 0; bit < 8; bit++){
+          const x = (bx << 3) + bit;
+          if(x < w){
+            const idx = (y * w + x) << 2;
+            const alpha = data[idx + 3];
+            const lum = (data[idx] * 299 + data[idx + 1] * 587 + data[idx + 2] * 114) / 1000;
+            if(alpha > 128 && lum < 155){
+              byteVal |= (0x80 >> bit);
+            }
+          }
+        }
+        out.push(byteVal);
+      }
+    }
+  }
+  return out;
+}
+
+function asciiBytes(str){
+  const clean = String(str || "").replace(/[^\x20-\x7E]/g, " ");
+  const arr = [];
+  for(let i = 0; i < clean.length; i++) arr.push(clean.charCodeAt(i) & 0x7f);
+  return arr;
+}
+
+function buildNativeEscPosQrFallback(spec){
+  const qrBytes = asciiBytes(spec.text || "");
+  const storeLen = qrBytes.length + 3;
+  const pL = storeLen & 0xff;
+  const pH = (storeLen >> 8) & 0xff;
+  const out = [
+    0x1b, 0x61, 0x01, // Center
+    // GS ( k: QR Model 2, Module Size 6, ECC M, Store Data, Print QR
+    0x1d, 0x28, 0x6b, 0x04, 0x00, 0x31, 0x41, 0x32, 0x00,
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x43, 0x06,
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x45, 0x31,
+    0x1d, 0x28, 0x6b, pL, pH, 0x31, 0x50, 0x30, ...qrBytes,
+    0x1d, 0x28, 0x6b, 0x03, 0x00, 0x31, 0x51, 0x30,
+    0x0a
+  ];
+  [spec.topTitle, spec.mainTitle, spec.line1, spec.line2, spec.highlight, spec.foot].filter(Boolean).forEach(line=>{
+    out.push(...asciiBytes(line), 0x0a);
+  });
+  out.push(...asciiBytes("------------------------"), 0x0a, 0x0a);
+  return out;
+}
+
+function buildEscPosFromLabelSpecs(specs, paperMm="58"){
+  const widthDots = String(paperMm) === "80" ? 576 : 384;
+  const bytes = [0x1b, 0x40, 0x1b, 0x61, 0x01]; // ESC @ (Init) + ESC a 1 (Center)
+  (specs || []).forEach(spec=>{
+    const cvs = renderQrLabelCanvas(spec, widthDots);
+    const raster = canvasToEscPosRasterBytes(cvs);
+    if(raster && raster.length){
+      bytes.push(...raster, 0x1b, 0x64, 0x02); // Feed 2 lines antar label
+    }else{
+      bytes.push(...buildNativeEscPosQrFallback(spec));
+    }
+  });
+  bytes.push(0x1b, 0x64, 0x03, 0x1d, 0x56, 0x42, 0x00); // Feed + Partial Cut (diabaikan otomatis oleh printer tanpa auto-cutter)
+  return new Uint8Array(bytes);
+}
+
+function uint8ToBase64(u8){
+  if(typeof btoa === "function"){
+    let bin = "";
+    const chunk = 0x8000;
+    for(let i = 0; i < u8.length; i += chunk){
+      bin += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let out = "";
+  for(let i = 0; i < u8.length; i += 3){
+    const b0 = u8[i] || 0;
+    const b1 = i + 1 < u8.length ? u8[i + 1] : 0;
+    const b2 = i + 2 < u8.length ? u8[i + 2] : 0;
+    out += chars[b0 >> 2];
+    out += chars[((b0 & 3) << 4) | (b1 >> 4)];
+    out += (i + 1 < u8.length) ? chars[((b1 & 15) << 2) | (b2 >> 6)] : "=";
+    out += (i + 2 < u8.length) ? chars[b2 & 63] : "=";
+  }
+  return out;
+}
+
+function renderLabelSpecsStripCanvas(specs, paperMm="58"){
+  const widthDots = String(paperMm) === "80" ? 576 : 384;
+  const canvases = (specs || []).map(sp => renderQrLabelCanvas(sp, widthDots));
+  const totalH = canvases.reduce((sum, c) => sum + (c.height || 0), 0);
+  const strip = document.createElement("canvas");
+  strip.width = widthDots;
+  strip.height = Math.max(100, totalH);
+  const ctx = strip.getContext && strip.getContext("2d");
+  if(ctx){
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, strip.width, strip.height);
+    let y = 0;
+    canvases.forEach(c=>{
+      ctx.drawImage(c, 0, y);
+      y += c.height;
+    });
+  }
+  return strip;
+}
+
+function canvasToPngBlob(canvas){
+  return new Promise((resolve)=>{
+    if(canvas && typeof canvas.toBlob === "function"){
+      canvas.toBlob(b => resolve(b), "image/png");
+      return;
+    }
+    try{
+      const dataUrl = canvas.toDataURL("image/png");
+      const b64 = dataUrl.split(",")[1] || "";
+      const bin = atob(b64);
+      const u8 = new Uint8Array(bin.length);
+      for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      resolve(new Blob([u8], { type: "image/png" }));
+    }catch(e){
+      resolve(null);
+    }
+  });
+}
+
+function renderBluetoothPreviewStrip(){
+  const box = $("btPreviewStripBox");
+  if(!box) return;
+  const specs = window.__btActiveSpecs || [];
+  if(!specs.length) return;
+  const mm = getActiveBluetoothPaperMm();
+  const sample = renderQrLabelCanvas(specs[0], mm === "80" ? 576 : 384);
+  box.innerHTML = "";
+  if(typeof box.appendChild === "function") box.appendChild(sample);
+}
+
+function requestAndroidBtPermissionAsync(){
+  return new Promise((resolve)=>{
+    if(!(window.Android && typeof window.Android.requestBluetoothPermission === "function")){
+      resolve({ ok: false });
+      return;
+    }
+    const cb = "__onBtPerm_" + Date.now();
+    window[cb] = (res)=>{
+      delete window[cb];
+      resolve(res || { ok: false });
+    };
+    try{
+      window.Android.requestBluetoothPermission(cb);
+    }catch(e){
+      delete window[cb];
+      resolve({ ok: false, error: e.message });
+    }
+  });
+}
+
+async function refreshAndroidBluetoothPrinters(){
+  const listEl = $("btAndroidPrinterList");
+  if(!listEl) return;
+  listEl.innerHTML = `<div class="muted" style="padding:8px">Memindai printer Bluetooth ter-pairing...</div>`;
+  const perm = await requestAndroidBtPermissionAsync();
+  if(!perm.ok && perm.error){
+    listEl.innerHTML = `<div class="dist-alert warn">Izin Bluetooth diperlukan: ${esc(perm.error)}</div>`;
+    return;
+  }
+  let info = { ok: false, devices: [] };
+  try{
+    info = JSON.parse(window.Android.listBluetoothPrintersJson() || "{}");
+  }catch(e){}
+  if(!info.ok){
+    listEl.innerHTML = `<div class="dist-alert warn">${esc(info.error || "Bluetooth HP belum aktif.")}</div>`;
+    return;
+  }
+  const devices = info.devices || [];
+  if(!devices.length){
+    listEl.innerHTML = `<div class="empty" style="padding:10px">Belum ada printer Bluetooth yang di-pair di HP ini. Tap <b>⚙️ Pairing Bluetooth</b> terlebih dahulu.</div>`;
+    return;
+  }
+  let lastMac = "";
+  try{ lastMac = localStorage.getItem("cnc_bt_last_mac") || ""; }catch(e){}
+  listEl.innerHTML = devices.map(d=>{
+    const isLast = lastMac && d.address === lastMac;
+    return `<div class="bt-device-row ${isLast?"is-last":""}">
+      <div class="bt-device-meta">
+        <b>🖨️ ${esc(d.name || "Bluetooth Printer")} ${isLast?`<span class="badge good">Terakhir Dipakai</span>`:""}</b>
+        <small>${esc(d.address)}</small>
+      </div>
+      <button type="button" class="small good" onclick="printViaAndroidNativeBluetooth('${escAttr(d.address)}')">Cetak</button>
+    </div>`;
+  }).join("");
+}
+
+function openAndroidBluetoothSettings(){
+  if(window.Android && typeof window.Android.openBluetoothSettings === "function"){
+    try{ window.Android.openBluetoothSettings(); }catch(e){}
+  }
+}
+
+async function printViaAndroidNativeBluetooth(macAddress){
+  const specs = window.__btActiveSpecs || collectBluetoothLabelSpecs(__btModalSource);
+  if(!specs || !specs.length) return;
+  const mm = getActiveBluetoothPaperMm();
+  setBusy(true, `Mengirim ${specs.length} label QR ke printer Bluetooth...`);
+  try{
+    const escPosBytes = buildEscPosFromLabelSpecs(specs, mm);
+    const b64 = uint8ToBase64(escPosBytes);
+    const res = await new Promise((resolve)=>{
+      const cb = "__onBtPrint_" + Date.now();
+      window[cb] = (r)=>{ delete window[cb]; resolve(r || { ok: false }); };
+      window.Android.printBluetoothEscPosBase64(macAddress, b64, cb);
+    });
+    if(res && res.ok){
+      try{ localStorage.setItem("cnc_bt_last_mac", macAddress); }catch(e){}
+      closeModal();
+      toast(`✓ Berhasil cetak ${specs.length} label QR ke Bluetooth!`);
+    }else{
+      uiAlert("Gagal cetak ke printer Bluetooth:\n" + (res?.error || "Pastikan printer menyala & kertas tersedia."));
+    }
+  }catch(e){
+    uiAlert("Error Bluetooth APK: " + e.message);
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function connectWebBluetoothPrinter(forceNew=false){
+  if(!(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function")){
+    throw new Error("Browser ini tidak mendukung Web Bluetooth langsung. Gunakan tombol Kirim ke Printer Bluetooth / Cetak Sistem.");
+  }
+  if(!forceNew && __btBleDevice && __btBleDevice.gatt && __btBleDevice.gatt.connected && __btBleChar){
+    return __btBleChar;
+  }
+  if(forceNew || !__btBleDevice){
+    __btBleDevice = await navigator.bluetooth.requestDevice({
+      acceptAllDevices: true,
+      optionalServices: BT_BLE_SERVICE_UUIDS
+    });
+  }
+  const server = await __btBleDevice.gatt.connect();
+  const services = await server.getPrimaryServices();
+  for(const svc of services){
+    try{
+      const chars = await svc.getCharacteristics();
+      for(const ch of chars){
+        if(ch.properties && (ch.properties.writeWithoutResponse || ch.properties.write)){
+          __btBleChar = ch;
+          return ch;
+        }
+      }
+    }catch(e){}
+  }
+  throw new Error("Karakteristik tulis (GATT Write) tidak ditemukan pada perangkat Bluetooth ini.");
+}
+
+async function printViaWebBluetoothBle(forceNew=false){
+  const specs = window.__btActiveSpecs || collectBluetoothLabelSpecs(__btModalSource);
+  if(!specs || !specs.length) return;
+  const mm = getActiveBluetoothPaperMm();
+  try{
+    setBusy(true, "Menghubungkan ke printer Bluetooth (BLE)...");
+    const ch = await connectWebBluetoothPrinter(forceNew);
+    const bytes = buildEscPosFromLabelSpecs(specs, mm);
+    const mtu = 180;
+    const canNoResp = !!(ch.properties && ch.properties.writeWithoutResponse && typeof ch.writeValueWithoutResponse === "function");
+    for(let offset = 0; offset < bytes.length; offset += mtu){
+      const slice = bytes.slice(offset, offset + mtu);
+      if(canNoResp){
+        await ch.writeValueWithoutResponse(slice);
+      }else{
+        await ch.writeValue(slice);
+      }
+      if((offset / mtu) % 8 === 7){
+        await new Promise(r => setTimeout(r, 18));
+      }
+    }
+    closeModal();
+    toast(`✓ Berhasil cetak ${specs.length} label QR via Bluetooth BLE (${__btBleDevice?.name || "Printer"})!`);
+  }catch(e){
+    if(String(e?.name || "") === "NotFoundError") return; // user batal pilih device
+    uiAlert("Gagal cetak Web Bluetooth: " + (e?.message || e));
+  }finally{
+    setBusy(false);
+  }
+}
+
+async function shareLabelStripPngForBluetooth(downloadOnly=false){
+  const specs = window.__btActiveSpecs || collectBluetoothLabelSpecs(__btModalSource);
+  if(!specs || !specs.length) return;
+  const mm = getActiveBluetoothPaperMm();
+  setBusy(true, "Menyiapkan gambar label 203-DPI siap cetak Bluetooth...");
+  try{
+    const strip = renderLabelSpecsStripCanvas(specs, mm);
+    const blob = await canvasToPngBlob(strip);
+    if(!blob) throw new Error("Gagal membuat gambar PNG label.");
+    const fileName = `CNC_QR_${__btModalSource}_${mm}mm_${specs.length}pcs.png`;
+    const file = typeof File === "function" ? new File([blob], fileName, { type: "image/png" }) : null;
+
+    if(!downloadOnly && file && navigator.share && (!navigator.canShare || navigator.canShare({ files: [file] }))){
+      await navigator.share({
+        title: `QR Thermal ${mm}mm (${specs.length} label)`,
+        files: [file]
+      });
+      closeModal();
+      toast("✓ Dikirim ke aplikasi Printer Bluetooth!");
+      return;
+    }
+
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(url); a.remove(); }, 600);
+    toast("✓ Gambar label 203-DPI diunduh — buka di aplikasi printer Bluetooth Anda.");
+  }catch(e){
+    if(String(e?.name || "") === "AbortError") return;
+    uiAlert("Gagal membagikan label PNG: " + (e?.message || e));
+  }finally{
+    setBusy(false);
+  }
+}
+
+function printThermalViaSystemDialog(){
+  const mm = getActiveBluetoothPaperMm();
+  closeModal();
+  if(__btModalSource === "templateQr"){
+    if($("templateQrPaper")) $("templateQrPaper").value = mm;
+    printTemplateQR();
+  }else{
+    if($("qrStoragePaper")) $("qrStoragePaper").value = mm;
+    printQR();
+  }
+}
+
+function printViaRawBtUri(){
+  const specs = window.__btActiveSpecs || collectBluetoothLabelSpecs(__btModalSource);
+  if(!specs || !specs.length) return;
+  const mm = getActiveBluetoothPaperMm();
+  const bytes = buildEscPosFromLabelSpecs(specs, mm);
+  const b64 = uint8ToBase64(bytes);
+  closeModal();
+  window.location.href = "rawbt:base64," + b64;
+  toast("Mengirim data ESC/POS ke RawBT Bluetooth...");
+}
+
+function openBluetoothPrintModal(source="templateQr"){
+  __btModalSource = source === "storageQr" ? "storageQr" : "templateQr";
+  const specs = collectBluetoothLabelSpecs(__btModalSource);
+  if(!specs || !specs.length) return;
+  window.__btActiveSpecs = specs;
+
+  const mm = getActiveBluetoothPaperMm();
+  const hasNativeBt = !!(window.Android && typeof window.Android.listBluetoothPrintersJson === "function");
+  const hasWebBle = !!(navigator.bluetooth && typeof navigator.bluetooth.requestDevice === "function");
+  const ios = isIosDevice();
+  const connectedBleName = (__btBleDevice && __btBleDevice.gatt && __btBleDevice.gatt.connected) ? (__btBleDevice.name || "Printer BLE Aktif") : "";
+
+  $("modalTitle").textContent = `🔵 Print Bluetooth (${specs.length} Label)`;
+  $("modalContent").innerHTML = `
+    <div class="bt-modal-wrap">
+      <div class="bt-top-bar">
+        <div>
+          <label for="btPaperMmSelect" style="margin:0 0 3px;font-size:11px">Lebar Kertas Thermal</label>
+          <select id="btPaperMmSelect" onchange="onBtPaperMmChange(this.value)" style="width:auto;min-width:165px;height:36px;min-height:36px">
+            <option value="58" ${mm==="58"?"selected":""}>Thermal 58 mm (384 dot)</option>
+            <option value="80" ${mm==="80"?"selected":""}>Thermal 80 mm (576 dot)</option>
+          </select>
+        </div>
+        <div class="bt-preview-strip" id="btPreviewStripBox"></div>
+      </div>
+
+      ${hasNativeBt ? `
+        <div class="card" style="margin:0;padding:12px">
+          <div class="topline" style="margin-bottom:8px">
+            <b>📱 Printer Bluetooth Ter-pairing (APK)</b>
+            <div style="display:flex;gap:6px">
+              <button type="button" class="small" onclick="refreshAndroidBluetoothPrinters()">🔄 Scan</button>
+              <button type="button" class="small" onclick="openAndroidBluetoothSettings()">⚙️ Pairing Bluetooth</button>
+            </div>
+          </div>
+          <div class="bt-device-list" id="btAndroidPrinterList"></div>
+        </div>
+      ` : ""}
+
+      <div class="bt-channel-grid">
+        ${hasWebBle ? `
+          <div class="bt-channel-card">
+            <b>🔵 Bluetooth Langsung (BLE)</b>
+            <div style="display:flex;gap:6px;flex-wrap:wrap">
+              <button type="button" class="small good" onclick="printViaWebBluetoothBle(false)">${connectedBleName ? `🖨️ Cetak ke ${esc(connectedBleName)}` : "🔍 Pilih &amp; Cetak Bluetooth"}</button>
+              ${connectedBleName ? `<button type="button" class="small" onclick="printViaWebBluetoothBle(true)">Ganti Printer</button>` : ""}
+            </div>
+          </div>
+        ` : ""}
+
+        <div class="bt-channel-card">
+          <b>${ios ? "🍏 Printer Bluetooth iPhone / iPad" : "📲 Kirim Gambar 203-DPI ke App Printer"}</b>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button type="button" class="small good" onclick="shareLabelStripPngForBluetooth(false)">📤 Kirim ke App Bluetooth</button>
+            <button type="button" class="small" onclick="shareLabelStripPngForBluetooth(true)">💾 PNG</button>
+          </div>
+        </div>
+
+        <div class="bt-channel-card">
+          <b>🖨️ Print Sistem / AirPrint (${mm} mm)</b>
+          <div>
+            <button type="button" class="small primary" onclick="printThermalViaSystemDialog()">🖨️ Cetak Dialog Sistem</button>
+          </div>
+        </div>
+
+        ${!ios ? `
+          <div class="bt-channel-card">
+            <b>⚡ Bridge RawBT (Android/Tablet)</b>
+            <div>
+              <button type="button" class="small" onclick="printViaRawBtUri()">🚀 Cetak via RawBT</button>
+            </div>
+          </div>
+        ` : ""}
+      </div>
+    </div>
+  `;
+  openModal();
+  renderBluetoothPreviewStrip();
+  if(hasNativeBt){
+    refreshAndroidBluetoothPrinters();
+  }
+}
 
 function goFieldUpdateStorage(code){
   closeModal();
@@ -4319,11 +5261,27 @@ function renderFieldUpdateStorageList(){
   const q=($('fieldStorageSearch')?.value||'').toLowerCase();
   const rows=db.storages.filter(s=>!q || [s.code,s.name,s.area].join(' ').toLowerCase().includes(q));
   if($('fieldSelectedStorage')) $('fieldSelectedStorage').value = selectedFieldStorage || '';
-  box.innerHTML = rows.length ? rows.map(s=>{
-    const total=templatesInStorage(s.code).length;
-    const sel=selectedFieldStorage===s.code ? ' selected' : '';
-    return `<div class="card storage-card${sel}" onclick="selectFieldStorage('${escAttr(s.code)}')"><b>${esc(s.code)}</b><p>${esc(s.name||'')}</p><span class="badge">${total} template</span><div class="muted">${esc(s.area||'')}</div><div class="actions"><button class="small good" type="button" onclick="event.stopPropagation();selectFieldStorage('${escAttr(s.code)}')">+ Tambah Template</button><button class="small" type="button" onclick="event.stopPropagation();openStorage('${escAttr(s.code)}')">Lihat Isi</button></div></div>`;
-  }).join('') : `<div class="empty">Storage tidak ditemukan. Tambahkan dulu di Master Storage.</div>`;
+  box.innerHTML = rows.length ? `<table class="tqr-clean-table">
+    <thead><tr><th>Kode QR</th><th>Nama Storage</th><th>Area</th><th>Isi</th><th>Aksi</th></tr></thead>
+    <tbody>
+      ${rows.map(s=>{
+        const total=templatesInStorage(s.code).length;
+        const isSel=selectedFieldStorage===s.code;
+        return `<tr class="row-clickable ${isSel?'is-picked':''}" onclick="selectFieldStorage('${escAttr(s.code)}')">
+          <td><b>${esc(s.code)}</b></td>
+          <td>${esc(s.name||'-')}</td>
+          <td class="muted">${esc(s.area||'-')}</td>
+          <td><span class="badge">${total} tpl</span></td>
+          <td>
+            <div style="display:flex;gap:4px;flex-wrap:wrap">
+              <button class="small good" type="button" onclick="event.stopPropagation();selectFieldStorage('${escAttr(s.code)}')">+ Tambah</button>
+              <button class="small" type="button" onclick="event.stopPropagation();openStorage('${escAttr(s.code)}')">Lihat</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>` : `<div class="empty" style="padding:12px">Storage tidak ditemukan. Tambahkan dulu di Master Storage.</div>`;
 }
 function selectFieldStorage(code){
   selectedFieldStorage = normalizeText(code || '');
@@ -4367,8 +5325,8 @@ function renderFieldUploadPreview(){
   const box=$('fieldUploadPreview'); if(!box) return;
   const {rows, errors}=getFieldTemplateRows();
   if($('fieldRowCount')) $('fieldRowCount').textContent=rows.length;
-  if(!selectedFieldStorage){ box.innerHTML='<div class="empty">Pilih storage dulu, lalu tambah template.</div>'; return; }
-  box.innerHTML = `<div class="muted">Preview upload ke <b>${esc(selectedFieldStorage)}</b>: ${rows.length} template valid${errors.length?` · ${errors.length} error`:''}</div>` + (errors.length?`<div class="empty">${errors.slice(0,8).map(esc).join('<br>')}</div>`:'') + (rows.length?`<table><thead><tr><th>Buyer</th><th>Style/KP</th><th>Part</th><th>Catatan</th></tr></thead><tbody>${rows.slice(0,30).map(r=>`<tr><td>${esc(r.buyer)}</td><td>${esc(r.stylekp)}</td><td>${esc(r.parts.map(p=>p.part+(p.qty>1?` x${p.qty}`:'')).join(', '))}</td><td>${esc(r.note||'')}</td></tr>`).join('')}</tbody></table>`:'');
+  if(!selectedFieldStorage){ box.innerHTML='<div class="empty" style="padding:10px">Pilih storage dulu, lalu tambah template.</div>'; return; }
+  box.innerHTML = `<div class="table-meta-bar"><span>Target: <b>${esc(selectedFieldStorage)}</b></span><span>Valid: <b>${rows.length}</b>${errors.length?` · Error: <b>${errors.length}</b>`:''}</span></div>` + (errors.length?`<div class="empty">${errors.slice(0,8).map(esc).join('<br>')}</div>`:'') + (rows.length?`<table class="tqr-clean-table"><thead><tr><th>Buyer</th><th>Style/KP</th><th>Part</th><th>Catatan</th></tr></thead><tbody>${rows.slice(0,30).map(r=>`<tr><td><b>${esc(r.buyer)}</b></td><td>${esc(r.stylekp)}</td><td>${esc(r.parts.map(p=>p.part+(p.qty>1?` x${p.qty}`:'')).join(', '))}</td><td class="muted">${esc(r.note||'-')}</td></tr>`).join('')}</tbody></table>`:'');
 }
 async function applyBulkImportOffline(rows, opts){
   opts = opts || {};
@@ -4519,7 +5477,7 @@ function renderImportPreview(){
   if(!$("importPreview")) return;
   const {rows,errors,mainStorage}=parseExistingImportText();
   const storageInfo = mainStorage ? `Storage utama: <b>${esc(mainStorage)}</b>` : `<b>Storage utama belum diisi</b>`;
-  $("importPreview").innerHTML = `<div class="muted">${storageInfo} · Preview: ${rows.length} template valid${errors.length?` · ${errors.length} baris error`:""}. Data valid akan disimpan lokal & masuk antrean sync.</div>` + (errors.length?`<div class="empty">${errors.slice(0,8).map(esc).join("<br>")}</div>`:"") + (rows.length?`<table><thead><tr><th>Buyer</th><th>Style/KP</th><th>Part</th><th>Storage Update</th><th>Catatan</th></tr></thead><tbody>${rows.slice(0,30).map(r=>`<tr><td>${esc(r.buyer)}</td><td>${esc(r.stylekp)}</td><td>${esc(r.parts.map(p=>p.part+(p.qty>1?` x${p.qty}`:"")).join(", "))}</td><td>${esc(r.storage)}</td><td>${esc(r.note||"")}</td></tr>`).join("")}</tbody></table>`:"");
+  $("importPreview").innerHTML = `<div class="table-meta-bar"><span>${storageInfo}</span><span>Valid: <b>${rows.length}</b>${errors.length?` · Error: <b>${errors.length}</b>`:""}</span></div>` + (errors.length?`<div class="empty">${errors.slice(0,8).map(esc).join("<br>")}</div>`:"") + (rows.length?`<table class="tqr-clean-table"><thead><tr><th>Buyer</th><th>Style/KP</th><th>Part</th><th>Storage Update</th><th>Catatan</th></tr></thead><tbody>${rows.slice(0,30).map(r=>`<tr><td><b>${esc(r.buyer)}</b></td><td>${esc(r.stylekp)}</td><td>${esc(r.parts.map(p=>p.part+(p.qty>1?` x${p.qty}`:"")).join(", "))}</td><td><b>${esc(r.storage)}</b></td><td class="muted">${esc(r.note||"-")}</td></tr>`).join("")}</tbody></table>`:"");
 }
 function setImportStorageScanned(){
   const code=normalizeText($("importMainStorage")?.value || "");
