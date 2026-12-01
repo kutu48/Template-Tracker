@@ -134,6 +134,8 @@ for (const needle of [
   'syncNetBadge',
   'syncQueueBadge',
   'openMoreMenuModal',
+  'filter-bar-1row',
+  'openBluetoothPrintModal',
 ]) {
   if (!html.includes(needle)) throw new Error(`Missing markup/reference in public/index.html: ${needle}`);
 }
@@ -168,6 +170,9 @@ for (const needle of [
   '.storage-slider-track',
   '.tqr-cascade-bar',
   '.tqr-clean-table',
+  '.filter-bar-1row',
+  '.compact-mini-table',
+  '.bt-channel-grid',
   ':focus-visible',
 ]) {
   if (!stylesCss.includes(needle)) throw new Error(`Missing style rule in public/styles.css: ${needle}`);
@@ -197,6 +202,11 @@ for (const needle of [
   'syncTemplateQrCascadeFilters',
   'renderCycleTimePage',
   'persistPrintedTemplateCtRecords',
+  'openBluetoothPrintModal',
+  'buildEscPosFromLabelSpecs',
+  'printViaAndroidNativeBluetooth',
+  'printViaWebBluetoothBle',
+  'shareLabelStripPngForBluetooth',
   'openWebQrScannerModal',
   'registerPwaServiceWorker',
   'showServerPairingQr',
@@ -279,7 +289,7 @@ for (const needle of ['capacitor.settings.gradle', 'PREFER_PROJECT']) {
 for (const needle of ['capacitor.build.gradle', 'proguard-rules.pro']) {
   if (!appGradle.includes(needle)) throw new Error(`Missing build config in android/app/build.gradle.kts: ${needle}`);
 }
-for (const needle of ['@mipmap/ic_launcher', '@mipmap/ic_launcher_round', 'android.hardware.camera']) {
+for (const needle of ['@mipmap/ic_launcher', '@mipmap/ic_launcher_round', 'android.hardware.camera', 'BLUETOOTH_CONNECT', 'BLUETOOTH_SCAN']) {
   if (!manifestXml.includes(needle)) throw new Error(`Missing manifest entry in AndroidManifest.xml: ${needle}`);
 }
 if (!proguardRules.includes('JavascriptInterface')) {
@@ -294,6 +304,8 @@ for (const needle of [
   'fun getNetworkInfoJson(',
   'fun shareQRText(',
   'fun printHtml(',
+  'fun listBluetoothPrintersJson(',
+  'fun printBluetoothEscPosBase64(',
   'buildPrintAttributes',
   'onShowFileChooser',
   'fun saveSketchFile(',

@@ -1,7 +1,11 @@
 package com.pancaprima.cnctracker
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.bluetooth.BluetoothClass
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothSocket
 import android.content.ContentValues
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -14,6 +18,7 @@ import android.os.Environment
 import android.print.PrintAttributes
 import android.print.PrintManager
 import android.provider.MediaStore
+import android.provider.Settings
 import android.util.Base64
 import android.webkit.JavascriptInterface
 import android.webkit.ValueCallback
@@ -32,17 +37,24 @@ import androidx.core.view.updatePadding
 import com.getcapacitor.BridgeActivity
 import com.getcapacitor.BridgeWebChromeClient
 import com.google.zxing.integration.android.IntentIntegrator
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
+import java.util.UUID
 
 class MainActivity : BridgeActivity() {
+
+    companion object {
+        private val SPP_UUID: UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
+    }
 
     private var pendingFileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingCameraUri: Uri? = null
     private var pendingChooserWantsImage: Boolean = false
     private var pendingChooserAcceptTypes: List<String> = emptyList()
     private var pendingPermissionAction: ((Boolean) -> Unit)? = null
+    private var pendingBtPermissionCallbackJs: String? = null
 
     // Simpan referensi kuat ke WebView cetak agar tidak di-GC sebelum PrintManager selesai
     private var activePrintWebView: WebView? = null
@@ -53,6 +65,22 @@ class MainActivity : BridgeActivity() {
         val action = pendingPermissionAction
         pendingPermissionAction = null
         action?.invoke(granted)
+    }
+
+    private val bluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val allOk = grants.values.all { it }
+        val cb = pendingBtPermissionCallbackJs
+        pendingBtPermissionCallbackJs = null
+        if (!cb.isNullOrBlank()) {
+            bridge?.webView?.post {
+                bridge?.webView?.evaluateJavascript(
+                    "if(typeof window[$cb]==='function'){window[$cb]($allOk);}",
+                    null
+                )
+            }
+        }
     }
 
     private val fileChooserLauncher = registerForActivityResult(
@@ -500,6 +528,174 @@ class MainActivity : BridgeActivity() {
             } catch (_: Exception) {
                 """{"online":true,"metered":false,"dataSaver":false,"transport":"unknown"}"""
             }
+        }
+
+        private fun hasBtConnectPerm(): Boolean {
+            return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                ContextCompat.checkSelfPermission(
+                    this@MainActivity,
+                    Manifest.permission.BLUETOOTH_CONNECT
+                ) == PackageManager.PERMISSION_GRANTED
+            } else {
+                true
+            }
+        }
+
+        @JavascriptInterface
+        fun requestBluetoothPermission(callbackName: String?) {
+            val quotedCb = JSONObject.quote((callbackName ?: "").trim())
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || hasBtConnectPerm()) {
+                bridge?.webView?.post {
+                    bridge?.webView?.evaluateJavascript(
+                        "if(typeof window[$quotedCb]==='function'){window[$quotedCb](true);}",
+                        null
+                    )
+                }
+                return
+            }
+            runOnUiThread {
+                pendingBtPermissionCallbackJs = quotedCb
+                bluetoothPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.BLUETOOTH_CONNECT,
+                        Manifest.permission.BLUETOOTH_SCAN
+                    )
+                )
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun listBluetoothPrintersJson(): String {
+            return try {
+                if (!hasBtConnectPerm()) {
+                    return JSONObject().apply {
+                        put("ok", false)
+                        put("needPermission", true)
+                        put("devices", JSONArray())
+                    }.toString()
+                }
+                val bm = getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager
+                val adapter = bm?.adapter
+                if (adapter == null) {
+                    return """{"ok":false,"error":"Perangkat ini tidak memiliki modul Bluetooth.","devices":[]}"""
+                }
+                if (!adapter.isEnabled) {
+                    return """{"ok":false,"disabled":true,"error":"Bluetooth HP belum aktif. Nyalakan Bluetooth terlebih dahulu.","devices":[]}"""
+                }
+                val arr = JSONArray()
+                val bonded = adapter.bondedDevices?.toList() ?: emptyList()
+                val sorted = bonded.sortedByDescending { dev ->
+                    val major = dev.bluetoothClass?.majorDeviceClass ?: 0
+                    val nm = (dev.name ?: "").uppercase()
+                    val looksPrinter = major == BluetoothClass.Device.Major.IMAGING ||
+                        nm.contains("PRINT") || nm.contains("RPP") || nm.contains("MTP") ||
+                        nm.contains("MPT") || nm.contains("POS") || nm.contains("THERMAL") ||
+                        nm.contains("BT-") || nm.contains("EPPOS") || nm.contains("VSC") || nm.contains("XPRINTER")
+                    if (looksPrinter) 1 else 0
+                }
+                for (dev in sorted) {
+                    val major = dev.bluetoothClass?.majorDeviceClass ?: 0
+                    val nm = (dev.name ?: "Bluetooth Device").trim()
+                    val looksPrinter = major == BluetoothClass.Device.Major.IMAGING ||
+                        nm.uppercase().let {
+                            it.contains("PRINT") || it.contains("RPP") || it.contains("MTP") ||
+                                it.contains("MPT") || it.contains("POS") || it.contains("THERMAL") ||
+                                it.contains("EPPOS") || it.contains("VSC") || it.contains("XPRINTER")
+                        }
+                    arr.put(JSONObject().apply {
+                        put("name", nm)
+                        put("address", dev.address ?: "")
+                        put("isPrinter", looksPrinter)
+                    })
+                }
+                JSONObject().apply {
+                    put("ok", true)
+                    put("devices", arr)
+                }.toString()
+            } catch (e: Exception) {
+                JSONObject().apply {
+                    put("ok", false)
+                    put("error", e.message ?: "Gagal membaca perangkat Bluetooth")
+                    put("devices", JSONArray())
+                }.toString()
+            }
+        }
+
+        @JavascriptInterface
+        fun openBluetoothSettings() {
+            runOnUiThread {
+                try {
+                    startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "Tidak dapat membuka pengaturan Bluetooth", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        @SuppressLint("MissingPermission")
+        @JavascriptInterface
+        fun printBluetoothEscPosBase64(macAddress: String, base64EscPos: String, callbackName: String?) {
+            val quotedCb = JSONObject.quote((callbackName ?: "").trim())
+            fun notifyJs(ok: Boolean, msg: String) {
+                val payload = JSONObject().apply {
+                    put("ok", ok)
+                    put("message", msg)
+                }.toString()
+                bridge?.webView?.post {
+                    bridge?.webView?.evaluateJavascript(
+                        "if(typeof window[$quotedCb]==='function'){window[$quotedCb]($payload);}",
+                        null
+                    )
+                }
+            }
+
+            if (!hasBtConnectPerm()) {
+                notifyJs(false, "Izin Bluetooth belum diberikan.")
+                return
+            }
+            val addr = macAddress.trim()
+            if (addr.isEmpty()) {
+                notifyJs(false, "Pilih printer Bluetooth terlebih dahulu.")
+                return
+            }
+
+            Thread {
+                var socket: BluetoothSocket? = null
+                try {
+                    val bytes = Base64.decode(base64EscPos, Base64.DEFAULT)
+                    val bm = getSystemService(BLUETOOTH_SERVICE) as? BluetoothManager
+                    val adapter = bm?.adapter ?: throw Exception("Bluetooth tidak tersedia")
+                    if (adapter.isDiscovering) adapter.cancelDiscovery()
+                    val device = adapter.getRemoteDevice(addr)
+
+                    socket = try {
+                        device.createRfcommSocketToServiceRecord(SPP_UUID).also { it.connect() }
+                    } catch (_: Exception) {
+                        device.createInsecureRfcommSocketToServiceRecord(SPP_UUID).also { it.connect() }
+                    }
+
+                    val out = socket.outputStream
+                    var offset = 0
+                    val chunk = 1024
+                    while (offset < bytes.size) {
+                        val len = minOf(chunk, bytes.size - offset)
+                        out.write(bytes, offset, len)
+                        out.flush()
+                        offset += len
+                        if (offset < bytes.size) Thread.sleep(18)
+                    }
+                    Thread.sleep(380)
+                    notifyJs(true, "Berhasil mencetak ke printer Bluetooth (${device.name ?: addr})")
+                } catch (e: Exception) {
+                    notifyJs(false, "Gagal cetak Bluetooth: ${e.message ?: "Pastikan printer menyala & sudah di-pair"}")
+                } finally {
+                    try {
+                        socket?.close()
+                    } catch (_: Exception) {
+                    }
+                }
+            }.start()
         }
     }
 }
