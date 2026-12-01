@@ -3,7 +3,7 @@
  * - Menyimpan seluruh asset lokal di Cache Storage agar aplikasi jalan 100% offline (termasuk Mode Pesawat di iPhone).
  * - Melewati semua request POST / Apps Script API sehingga Delta Sync & Outbox tidak pernah ter-cache.
  */
-var CACHE_NAME = 'cnc-template-tracker-pwa-v5.2.1';
+var CACHE_NAME = 'cnc-template-tracker-pwa-v5.3.0';
 var APP_SHELL_ASSETS = [
   './',
   './index.html',

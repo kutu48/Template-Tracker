@@ -63,6 +63,10 @@
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span>
       <span>QR Tpl</span>
     </button>
+    <button type="button" data-page="cycleTime" onclick="showPage('cycleTime')">
+      <span class="sn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5"/><path d="M9 2h6M12 2v3"/></svg></span>
+      <span>Cycle Time</span>
+    </button>
     <button type="button" data-page="printqr" onclick="showPage('printqr')">
       <span class="sn-ic"><svg viewBox="0 0 24 24"><path d="M6 9V4h12v5"/><rect x="6" y="14" width="12" height="6" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/></svg></span>
       <span>QR Meja</span>
@@ -513,58 +517,113 @@ ARC'TERYX | ST-778 | SLEEVE x2, COLLAR | CNC-MEJA-01 | hasil opname"></textarea>
         <div class="card no-print">
           <div class="topline">
             <div>
-              <h2>Print QR Template (Buyer &rsaquo; Style/KP &rsaquo; Part &amp; CT)</h2>
-              <div class="muted">Dikelompokkan per <b>Buyer &rarr; Style/KP &rarr; Part (Proses &amp; CT)</b>. Saat dicetak, catatan <b>Buyer / Part / Proses / CT</b> otomatis tersimpan ke tab <b>TEMPLATE_CT</b> di Spreadsheet.</div>
+              <h2>Print QR Template (Multi-Part · Siap Scan Output Produksi)</h2>
+              <div class="muted">Filter berurutan <b>Buyer &rarr; Style/KP &rarr; Part</b>, lalu isi Proses &amp; CT tiap part. Catatan CT otomatis tersimpan ke menu <b>Cycle Time</b> &amp; Spreadsheet.</div>
             </div>
-            <span class="selected-counter"><span id="templateQrSelectedCount">0</span> part dipilih</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="selected-counter"><span id="templateQrSelectedCount">0</span> part dipilih</span>
+              <button type="button" class="small" onclick="showPage('cycleTime')">⏱️ Lihat Data Cycle Time</button>
+            </div>
           </div>
-          <div class="grid">
+
+          <div class="tqr-cascade-bar">
             <div>
-              <label>1. Filter Buyer</label>
-              <select id="templateQrBuyerFilter" onchange="renderTemplateQrSelection()">
+              <label for="templateQrBuyerFilter">1. Pilih Buyer</label>
+              <select id="templateQrBuyerFilter" onchange="onTemplateQrBuyerChange()">
                 <option value="">Semua Buyer</option>
               </select>
             </div>
             <div>
-              <label>2. Cari Style / KP / Part / Proses</label>
-              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Ketik Style/KP, Part, atau Proses"/>
-            </div>
-            <div>
-              <label>Format Isi Data QR (Lintas Platform)</label>
-              <select id="templateQrFormat" onchange="updateTemplateQrPayloadPreview()">
-                <option value="json" selected="">JSON Standar — {"v":1,"buyer","style","part","proses","ct","id"} (Rekomendasi)</option>
-                <option value="pipe">Pipe Ringkas — CNC1|BUYER|STYLE|PART|PROSES|CT|ID (Scanner USB / Excel)</option>
+              <label for="templateQrStyleFilter">2. Pilih Style / KP</label>
+              <select id="templateQrStyleFilter" onchange="onTemplateQrStyleChange()" disabled="">
+                <option value="">-- Pilih Buyer dulu --</option>
               </select>
             </div>
+            <div>
+              <label for="templateQrPartFilter">3. Pilih Part</label>
+              <select id="templateQrPartFilter" onchange="renderTemplateQrSelection()" disabled="">
+                <option value="">-- Pilih Style/KP dulu --</option>
+              </select>
+            </div>
+            <div>
+              <label for="templateQrSearch">Cari Cepat</label>
+              <input id="templateQrSearch" oninput="renderTemplateQrSelection()" placeholder="Buyer / Style / Part / Proses"/>
+            </div>
           </div>
-          <div class="scan-status" id="templateQrPayloadPreview">Contoh isi QR akan tampil otomatis saat memilih part &amp; mengisi CT.</div>
-          <div class="actions">
-            <button type="button" onclick="selectAllTemplateQR(true)">Pilih semua tampil</button>
-            <button type="button" onclick="selectAllTemplateQR(false)">Kosongkan</button>
-            <button type="button" class="small" onclick="expandAllTemplateQrTree(true)">📂 Buka Semua</button>
-            <button type="button" class="small" onclick="expandAllTemplateQrTree(false)">📁 Lipat Semua</button>
-            <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:155px">
-              <option value="A4">Kertas A4</option>
-              <option value="58">Thermal 58 mm</option>
-              <option value="80">Thermal 80 mm</option>
-            </select>
-            <button type="button" onclick="buildTemplateQrPrint()">👁️ Preview Label</button>
-            <button type="button" onclick="saveSelectedTemplateCtManual()">💾 Simpan CT</button>
-            <button class="good" type="button" onclick="printTemplateQR()">🖨️ Cetak &amp; Simpan CT</button>
-            <button type="button" onclick="showPage('home')">Kembali</button>
+
+          <div class="tqr-toolbar-row">
+            <div class="tqr-toolbar-left">
+              <button type="button" class="small" onclick="selectAllTemplateQR(true)">✓ Pilih Tampil</button>
+              <button type="button" class="small" onclick="selectAllTemplateQR(false)">Kosongkan</button>
+              <button type="button" class="small" onclick="resetTemplateQrFilters()">↺ Reset Filter</button>
+            </div>
+            <div class="tqr-toolbar-right">
+              <select id="templateQrFormat" onchange="updateTemplateQrPayloadPreview()" title="Format Isi Data QR" style="width:auto;min-width:175px">
+                <option value="json" selected="">Format QR: JSON Standar</option>
+                <option value="pipe">Format QR: Pipe (USB/Excel)</option>
+              </select>
+              <select id="templateQrPaper" onchange="setTemplateQrPaper()" style="width:auto;min-width:140px">
+                <option value="A4">Kertas A4</option>
+                <option value="58">Thermal 58 mm</option>
+                <option value="80">Thermal 80 mm</option>
+              </select>
+              <button type="button" class="small" onclick="buildTemplateQrPrint()">👁️ Preview</button>
+              <button type="button" class="small" onclick="saveSelectedTemplateCtManual()">💾 Simpan CT</button>
+              <button class="good" type="button" onclick="printTemplateQR()">🖨️ Cetak &amp; Simpan CT</button>
+            </div>
           </div>
-          <div id="templateQrSelection" class="qr-select-panel tqr-multi-panel"></div>
+
+          <div class="scan-status tqr-preview-compact" id="templateQrPayloadPreview">Contoh isi QR tampil otomatis saat memilih part &amp; mengisi CT.</div>
+          <div id="templateQrSelection" class="tqr-table-container"></div>
         </div>
         <div id="templateQrPrintArea" class="template-qr-print-area"></div>
-        <div class="card no-print" id="templateQrSavedCtCard" style="margin-top:14px">
+      </section>
+
+      <!-- MENU BARU SIDEBAR: CYCLE TIME (SPREADSHEET TEMPLATE_CT: BUYER / PART / PROSES / CT) -->
+      <section class="page hidden" id="page-cycleTime">
+        <div class="card">
           <div class="topline">
             <div>
-              <h3 style="margin:0">📒 Catatan CT Tercetak (Spreadsheet: Buyer / Part / Proses / CT)</h3>
-              <div class="muted">Otomatis mengisi ulang nilai Proses &amp; CT saat Anda memilih Buyer &amp; Part yang sama.</div>
+              <h2>⏱️ Cycle Time (Catatan Buyer / Part / Proses / CT)</h2>
+              <div class="muted">Daftar seluruh Cycle Time per Part yang tersimpan dari cetak QR Template &amp; disinkronkan dengan tab <b>TEMPLATE_CT</b> di Google Spreadsheet.</div>
             </div>
-            <span class="selected-counter"><span id="templateQrSavedCtCount">0</span> catatan</span>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span class="selected-counter"><span id="ctTotalCountBadge">0</span> catatan CT</span>
+              <button type="button" class="small" onclick="openEditCycleTimeModal('')">+ Input CT Baru</button>
+              <button type="button" class="small" onclick="exportCycleTimeCsv()">📥 Export CSV</button>
+              <button type="button" class="small" onclick="showPage('templateQrPrint')">🏷️ Print QR Tpl</button>
+            </div>
           </div>
-          <div class="table-wrap" id="templateQrSavedCtBody"></div>
+
+          <div class="tqr-cascade-bar">
+            <div>
+              <label for="ctFilterBuyer">Filter Buyer</label>
+              <select id="ctFilterBuyer" onchange="onCtFilterBuyerChange()">
+                <option value="">Semua Buyer</option>
+              </select>
+            </div>
+            <div>
+              <label for="ctFilterStyle">Filter Style / KP</label>
+              <select id="ctFilterStyle" onchange="onCtFilterStyleChange()">
+                <option value="">Semua Style / KP</option>
+              </select>
+            </div>
+            <div>
+              <label for="ctFilterPart">Filter Part</label>
+              <select id="ctFilterPart" onchange="renderCycleTimePage()">
+                <option value="">Semua Part</option>
+              </select>
+            </div>
+            <div>
+              <label for="ctSearchInput">Cari Buyer / Part / Proses / CT</label>
+              <div style="display:flex;gap:6px">
+                <input id="ctSearchInput" oninput="renderCycleTimePage()" placeholder="Ketik kata kunci pencarian..."/>
+                <button type="button" class="small" onclick="resetCycleTimeFilter()" title="Reset Filter">↺</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="table-wrap" id="cycleTimeTableWrap" style="margin-top:12px"></div>
         </div>
       </section>
       <div class="spacer-bottom"></div>

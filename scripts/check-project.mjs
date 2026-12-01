@@ -125,7 +125,12 @@ for (const needle of [
   'iosInstallBanner',
   'btn-neo-login',
   'page-acrylic',
+  'page-cycleTime',
   'templateQrPrint',
+  'templateQrBuyerFilter',
+  'templateQrStyleFilter',
+  'templateQrPartFilter',
+  'cycleTimeTableWrap',
   'syncNetBadge',
   'syncQueueBadge',
   'openMoreMenuModal',
@@ -139,6 +144,9 @@ if (loginBtnMatches.length !== 1 || html.includes('homeGuestBanner') || html.inc
 }
 if (html.includes('id="homeMenuGrid"')) {
   throw new Error('public/index.html must not render #homeMenuGrid on Dashboard (menus live in #sideNav / #bottomNav)');
+}
+if (html.includes('id="templateQrSavedCtCard"')) {
+  throw new Error('Saved CT table must live in dedicated #page-cycleTime menu, not inside #page-templateQrPrint');
 }
 
 for (const needle of [
@@ -158,6 +166,8 @@ for (const needle of [
   '.home-storage-card',
   '.hsc-foot',
   '.storage-slider-track',
+  '.tqr-cascade-bar',
+  '.tqr-clean-table',
   ':focus-visible',
 ]) {
   if (!stylesCss.includes(needle)) throw new Error(`Missing style rule in public/styles.css: ${needle}`);
@@ -184,6 +194,8 @@ for (const needle of [
   'parseTemplateQrPayload',
   'buildTemplateQrGroups',
   'buildTemplateQrBuyerTree',
+  'syncTemplateQrCascadeFilters',
+  'renderCycleTimePage',
   'persistPrintedTemplateCtRecords',
   'openWebQrScannerModal',
   'registerPwaServiceWorker',
