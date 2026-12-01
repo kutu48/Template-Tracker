@@ -418,11 +418,12 @@ var DATA_SYNC_SHEETS_ = {
 };
 var DATA_REV_CACHE_KEY_ = 'CNC_DATA_REV_V52';
 var DATA_REV_PROP_KEY_ = 'CNC_DATA_REV_V52';
-var DATA_REV_TTL_SEC_ = 180;
+var DATA_REV_TTL_SEC_ = 21600; // 6 jam; penanda versi diperbarui tiap tulis / edit manual (onEdit)
 
 function bumpDataRevision_(sheetName) {
   if (sheetName && !DATA_SYNC_SHEETS_[sheetName]) return '';
   var rev = Date.now().toString(36) + '-' + Utilities.getUuid().slice(0, 6);
+  if (sheetName) invalidateSheetCache_(sheetName); else Object.keys(SHEET_CACHE_OK_).forEach(invalidateSheetCache_);
   try { PropertiesService.getScriptProperties().setProperty(DATA_REV_PROP_KEY_, rev); } catch (e) {}
   try { CacheService.getScriptCache().put(DATA_REV_CACHE_KEY_, rev, DATA_REV_TTL_SEC_); } catch (e2) {}
   return rev;
@@ -621,7 +622,13 @@ function syncDelta_(p) {
     since: sinceRaw,
     rev: activeRev,
     serverTime: serverTime,
-    data: {
+    compact: !!p.compact,
+    data: (function (d) {
+      if (!p.compact) return d;
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = packCompactTable_(d[k]); });
+      return o;
+    })({
       storages: storages,
       templates: templates,
       parts: parts,
@@ -629,8 +636,61 @@ function syncDelta_(p) {
       acrylics: acrylics,
       acrylicLogs: acrylicLogs,
       templateCts: templateCts
-    }
+    })
   });
+}
+
+/* Format ringkas: nama kolom sekali { cols, rows:[[...]] } (hemat ~50% ukuran) */
+function packCompactTable_(list) {
+  list = list || [];
+  if (!list.length) return { cols: [], rows: [] };
+  var cols = Object.keys(list[0]);
+  return {
+    cols: cols,
+    rows: list.map(function (o) { return cols.map(function (c) { return o[c]; }); })
+  };
+}
+
+/* Cache 6 jam per sheet, dipotong < 90 KB per key (batas CacheService 100 KB) */
+var SHEET_CACHE_OK_ = { STORAGES: 1, TEMPLATES: 1, TEMPLATE_PARTS: 1, MOVEMENTS: 1, ACRYLIC_STOCKS: 1, ACRYLIC_LOGS: 1, TEMPLATE_CT: 1 };
+var SHEET_CACHE_CHUNK_ = 85000;
+function sheetCacheGet_(name) {
+  try {
+    var c = CacheService.getScriptCache();
+    var n = Number(c.get('SHC2_' + name + '_n') || 0);
+    if (!n) return null;
+    var keys = [];
+    for (var i = 0; i < n; i++) keys.push('SHC2_' + name + '_' + i);
+    var got = c.getAll(keys), txt = '';
+    for (var j = 0; j < n; j++) { var part = got[keys[j]]; if (part == null) return null; txt += part; }
+    return JSON.parse(txt);
+  } catch (e) { return null; }
+}
+function sheetCachePut_(name, rows) {
+  try {
+    var c = CacheService.getScriptCache(), txt = JSON.stringify(rows), kv = {}, n = 0;
+    for (var o = 0; o < txt.length; o += SHEET_CACHE_CHUNK_) kv['SHC2_' + name + '_' + (n++)] = txt.substr(o, SHEET_CACHE_CHUNK_);
+    if (n > 40) return; // terlalu besar, lewati cache
+    kv['SHC2_' + name + '_n'] = String(n);
+    c.putAll(kv, 21600);
+  } catch (e) {}
+}
+function invalidateSheetCache_(name) {
+  try { CacheService.getScriptCache().remove('SHC2_' + name + '_n'); } catch (e) {}
+}
+
+/* Jalankan SEKALI dari editor Apps Script agar edit manual di Spreadsheet juga menghapus cache & memperbarui versi */
+function setupTriggers() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'onSpreadsheetEdit_') ScriptApp.deleteTrigger(t);
+  });
+  ScriptApp.newTrigger('onSpreadsheetEdit_').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
+  ScriptApp.newTrigger('onSpreadsheetEdit_').forSpreadsheet(SpreadsheetApp.getActive()).onChange().create();
+}
+function onSpreadsheetEdit_(e) {
+  var name = '';
+  try { name = e && e.range ? e.range.getSheet().getName() : ''; } catch (x) {}
+  bumpDataRevision_(name && SHEET_CACHE_OK_[name] ? name : '');
 }
 
 /* ================= BATCH OUTBOX PROCESSOR ================= */
@@ -2478,15 +2538,21 @@ function seedIfEmpty_(name, rows) {
 }
 
 function read_(name) {
+  if (SHEET_CACHE_OK_[name]) {
+    var hit = sheetCacheGet_(name);
+    if (hit) return hit;
+  }
   var sh = ensureSheet_(name);
   var v = sh.getDataRange().getValues();
   if (v.length <= 1) return [];
   var h = v[0].map(String);
-  return v.slice(1).filter(function (r) { return r.join('') !== ''; }).map(function (r, i) {
-    var o = { _row: i + 2 };
-    h.forEach(function (x, j) { o[x] = r[j]; });
+  var out = v.slice(1).map(function (r, i) { return { r: r, row: i + 2 }; }).filter(function (x) { return x.r.join('') !== ''; }).map(function (x) {
+    var o = { _row: x.row };
+    h.forEach(function (k, j) { o[k] = x.r[j]; });
     return o;
   });
+  if (SHEET_CACHE_OK_[name]) sheetCachePut_(name, out);
+  return out;
 }
 
 function readExcept_(name, excludeHeaders) {

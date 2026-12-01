@@ -4,7 +4,7 @@
  * - Saat offline / sinyal mati: langsung ambil dari Cache Storage (0ms, jalan 100% di Mode Pesawat).
  * - Melewati semua request POST / Apps Script API sehingga Delta Sync & Outbox tidak pernah ter-cache.
  */
-var CACHE_NAME = 'cnc-template-tracker-pwa-v5.4.0';
+var CACHE_NAME = 'cnc-template-tracker-pwa-v5.5.0';
 var APP_SHELL_ASSETS = [
   './',
   './index.html',

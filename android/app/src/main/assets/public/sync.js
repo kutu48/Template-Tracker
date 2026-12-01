@@ -396,6 +396,22 @@
     });
   }
 
+  // Format ringkas { cols, rows } -> array objek (kompatibel dengan format lama array objek)
+  function unpackCompactData(data) {
+    var out = {};
+    Object.keys(data || {}).forEach(function (k) {
+      var t = data[k];
+      if (t && !Array.isArray(t) && Array.isArray(t.cols) && Array.isArray(t.rows)) {
+        out[k] = t.rows.map(function (r) {
+          var o = {};
+          for (var i = 0; i < t.cols.length; i++) o[t.cols[i]] = r[i];
+          return o;
+        });
+      } else out[k] = t;
+    });
+    return out;
+  }
+
   function sumMergedCounts(m) {
     if (!m) return 0;
     return (m.storages || 0) + (m.templates || 0) + (m.parts || 0) + (m.movements || 0) + (m.acrylics || 0) + (m.acrylicLogs || 0) + (m.templateCts || 0);
@@ -422,6 +438,7 @@
         var hasKnown = Object.keys(knownVersions).length > 0;
         var reqPayload = {
           since: since,
+          compact: true,
           clientRev: hasKnown ? '' : clientRev,
           knownVersions: hasKnown ? knownVersions : undefined
         };
@@ -452,7 +469,7 @@
             });
           }
 
-          return global.CNCDB.mergeServerDelta(res.data || {}, remainingOutbox).then(function (merged) {
+          return global.CNCDB.mergeServerDelta(unpackCompactData(res.data || {}), remainingOutbox).then(function (merged) {
             var pulledCount = sumMergedCounts(merged);
             if (pulledCount === 0) unchangedStreak = Math.min(10, unchangedStreak + 1);
             else unchangedStreak = 0;
